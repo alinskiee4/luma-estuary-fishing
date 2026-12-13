@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Luma Estuary — Dusk Fishing</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="stage">
+  <canvas id="lake" width="1280" height="720" aria-label="Luma Estuary fishing game"></canvas>
+
+  <header id="hud">
+    <div class="brand">
+      <h1>LUMA ESTUARY</h1>
+      <p>dusk fishing at the lantern pier</p>
+    </div>
+    <div class="hud-stats">
+      <div class="stat"><span>Day</span><strong id="hud-day">1</strong></div>
+      <div class="stat"><span>Clock</span><strong id="hud-clock">17:40</strong></div>
+      <div class="stat"><span>Weather</span><strong id="hud-weather">Clear</strong></div>
+      <div class="stat gold"><span>Coins</span><strong id="hud-coins">40</strong></div>
+      <div class="stat"><span>Caught</span><strong id="hud-caught">0 fish</strong></div>
+      <div class="stat gold"><span>Today's worth</span><strong id="hud-worth">0c</strong></div>
+    </div>
+  </header>
+
+  <nav id="spots" aria-label="Fishing spots">
+    <button data-spot="0" class="spot active"><b>1</b> Reed Shallows<small>0–3 m · perch &amp; minnows</small></button>
+    <button data-spot="1" class="spot"><b>2</b> Lantern Pier<small>3–7 m · bream &amp; trout</small></button>
+    <button data-spot="2" class="spot"><b>3</b> Deep Channel<small>7–14 m · eels &amp; lanternfish</small></button>
+  </nav>
+
+  <section id="tackle" aria-label="Bait and tackle">
+    <button id="bait-btn" title="Cycle bait (Q)"><span>Bait · Q</span><strong id="bait-name">Glow Worm ×8</strong></button>
+    <button id="log-btn" title="Catch log (L)"><span>Log · L</span><strong id="log-count">0 entries</strong></button>
+    <button id="shop-btn" title="Pier shop (B)"><span>Shop · B</span><strong>sell &amp; upgrade</strong></button>
+    <button id="sound-btn" title="Sound (M)"><span>Sound · M</span><strong id="sound-state">on</strong></button>
+  </section>
+
+  <div id="prompt" role="status">Hold <kbd>SPACE</kbd> or mouse to charge your cast — release to throw</div>
+
+  <div id="power-wrap" class="hidden">
+    <span>CAST POWER</span>
+    <div id="power-track"><div id="power-fill"></div><i id="power-sweet"></i></div>
+    <span id="power-label">0 m</span>
+  </div>
+
+  <div id="fight-wrap" class="hidden">
+    <div class="fight-row">
+      <span>LINE TENSION</span>
+      <div id="tension-track"><div id="tension-fill"></div><i class="danger"></i></div>
+      <span id="tension-label">steady</span>
+    </div>
+    <div class="fight-row">
+      <span>FISH STAMINA</span>
+      <div id="stamina-track"><div id="stamina-fill"></div></div>
+      <span id="distance-label">18 m out</span>
+    </div>
+  </div>
+
+  <article id="catch-card" class="hidden" aria-live="polite">
+    <p class="catch-kicker">CATCH COUNTED</p>
+    <h2 id="catch-name">Luma Perch</h2>
+    <p id="catch-detail">1.24 kg · 38 cm · Lantern Pier</p>
+    <p id="catch-value">+26 coins to today's worth</p>
+    <p class="catch-next">Press <kbd>SPACE</kbd> to cast again</p>
+  </article>
+
+  <aside id="panel" class="hidden" aria-label="Log and shop panel">
+    <div class="panel-head">
+      <h2 id="panel-title">Catch Log</h2>
+      <button id="panel-close" title="Close (Esc)">×</button>
+    </div>
+    <div id="panel-body"></div>
+    <div id="panel-foot"></div>
+  </aside>
+
+  <div id="toast" class="hidden" role="status"></div>
+
+  <footer id="help">
+    <span><kbd>SPACE</kbd>/mouse hold-release cast &amp; reel</span>
+    <span><kbd>A</kbd><kbd>D</kbd> move along pier</span>
+    <span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> spots</span>
+    <span><kbd>Q</kbd> bait</span>
+    <span><kbd>L</kbd> log</span>
+    <span><kbd>B</kbd> shop</span>
+    <span><kbd>M</kbd> sound</span>
+  </footer>
+</main>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
