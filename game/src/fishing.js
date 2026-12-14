@@ -5,7 +5,7 @@
 // real bite is the splash with the ring. In the fight you reel while the
 // fish rests and give line while it surges, or the tension snaps it.
 
-import { SPOTS, SPECIES, BAITS, WEATHERS, speciesForSpot, rollFish, forecastFor, dayPhase } from "./world.js";
+import { SPOTS, SPECIES, BAITS, WEATHERS, speciesForSpot, rollFish, forecastFor, dayPhase, tideFor } from "./world.js";
 import { rollDailyQuests, advanceQuests } from "./quests.js";
 
 export const PHASES = ["idle", "charging", "flying", "waiting", "bite", "fighting", "caught"];
@@ -21,7 +21,7 @@ export function createGame(rng) {
     fisherX: 300,                  // along the pier, in view pixels
     coins: 40,
     baitIndex: 0,
-    baitStock: { "glow-worm": 8, "silver-lure": 3, "crab-paste": 3, "ember-shrimp": 2, "moon-moth": 1 },
+    baitStock: { "glow-worm": 8, "silver-lure": 3, "crab-paste": 3, "ember-shrimp": 2, "moon-moth": 1, "tide-pearl": 1 },
     upgrades: { rod: 0, line: 0, reel: 0, lantern: 0, charm: 0, net: 0 },
     log: [],                       // every counted catch, newest first
     collection: {},                // almanac: speciesId -> { count, bestKg }
@@ -32,6 +32,7 @@ export function createGame(rng) {
     streak: 0,                     // catches in a row without a loss
     bestStreak: 0,
     perfects: 0,                   // perfect strikes landed
+    tournament: 0,                 // Tide Tournament points this run
     quests: [],                    // the pier board, four daily quests
     forecast: [],                  // next three evenings' weather
     order: null,                   // legacy pier order (kept for the prompt)
@@ -62,7 +63,7 @@ export function newDailyOrder(game) {
 export function seedShadows(game) {
   const spot = currentSpot(game);
   game.shadows = [];
-  const count = 7 + game.spotIndex * 2;
+  const count = 9 + game.spotIndex * 2;
   for (let i = 0; i < count; i++) {
     const speciesId = game.rng.pick(spot.species);
     game.shadows.push({
@@ -116,7 +117,7 @@ function scheduleBite(game) {
   const lanternBonus = 1 - game.upgrades.lantern * 0.14;
   const sweetBonus = cast.sweet ? 0.62 : 1;
   const base = game.rng.range(2.6, 6.5);
-  cast.biteAt = game.time + base * sweetBonus * lanternBonus / game.weather.bite;
+  cast.biteAt = game.time + base * sweetBonus * lanternBonus / (game.weather.bite * tideFor(game.clock, game.day).bite);
   cast.nibbles = 0;
   cast.nextNibble = game.time + game.rng.range(0.9, 2.0);
 }
@@ -132,7 +133,8 @@ export function hookFish(game) {
   if (!cast || game.phase !== "bite") return null;
   const night = dayPhase(game.clock).id === "night" || dayPhase(game.clock).id === "twilight";
   const speciesId = speciesForSpot(
-    currentSpot(game), currentBait(game).id, game.rng, game.upgrades.charm || 0, night);
+    currentSpot(game), currentBait(game).id, game.rng, game.upgrades.charm || 0, night,
+    tideFor(game.clock, game.day));
   const fish = rollFish(speciesId, game.rng);
   cast.perfect = cast.biteAt !== undefined && game.time - cast.biteAt <= perfectWindow(game);
   cast.boss = Boolean(SPECIES[speciesId].boss);
@@ -153,12 +155,16 @@ export function countCatch(game) {
   const firstOfSpecies = !game.collection[fish.speciesId];
   const perfectBonus = perfect ? Math.round(fish.value * 0.5) : 0;
   const discoveryBonus = firstOfSpecies ? 25 : 0;
-  const totalValue = fish.value + perfectBonus + streakBonus + discoveryBonus;
+  const tide = tideFor(game.clock, game.day);
+  const tideBonus = Math.round(fish.value * (tide.value - 1));
+  const totalValue = fish.value + perfectBonus + streakBonus + discoveryBonus + tideBonus;
+  const rarityPoints = { common: 2, fine: 6, rare: 16, legendary: 45 }[SPECIES[fish.speciesId].rarity] || 2;
+  game.tournament = (game.tournament || 0) + Math.round(totalValue / 9) + rarityPoints + (perfect ? 12 : 0);
   const entry = {
     ...fish,
     value: totalValue,
     baseValue: fish.value,
-    perfect, perfectBonus, streakBonus, discoveryBonus,
+    perfect, perfectBonus, streakBonus, discoveryBonus, tideBonus, tide: tide.name,
     boss: Boolean(game.cast.boss),
     species: SPECIES[fish.speciesId].name,
     rarity: SPECIES[fish.speciesId].rarity,

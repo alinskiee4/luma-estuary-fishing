@@ -12,42 +12,42 @@ export const SPOTS = [
     blurb: "Warm, weedy and kind to beginners.",
     scenery: "reeds",
     palette: { skyTop: "#2b4a7a", skyLow: "#f2a65a", waterTop: "#3e7d8c", waterDeep: "#173f52" },
-    species: ["glass-minnow", "luma-perch", "copper-bream", "amber-sprat", "rosefin-darter"],
+    species: ["glass-minnow", "luma-perch", "copper-bream", "amber-sprat", "rosefin-darter", "willow-shiner", "honey-goby"],
   },
   {
     id: "lantern-pier", name: "Lantern Pier", depth: [3, 7],
     blurb: "Lantern light draws the evening feeders.",
     scenery: "pier",
     palette: { skyTop: "#1d2f5e", skyLow: "#ff9e5e", waterTop: "#2f6d8a", waterDeep: "#102f4a" },
-    species: ["luma-perch", "copper-bream", "starback-trout", "moon-catfish", "opal-koi"],
+    species: ["luma-perch", "copper-bream", "starback-trout", "moon-catfish", "opal-koi", "lantern-anchovy", "willow-shiner"],
   },
   {
     id: "misty-mangroves", name: "Misty Mangroves", depth: [1, 5],
     blurb: "Roots, fog and fish that ambush from cover.",
     scenery: "mangroves",
     palette: { skyTop: "#274a5e", skyLow: "#e8b07a", waterTop: "#2e6b66", waterDeep: "#0e3336" },
-    species: ["rosefin-darter", "emerald-pike", "moon-catfish", "violet-darter", "copper-bream"],
+    species: ["rosefin-darter", "emerald-pike", "moon-catfish", "violet-darter", "copper-bream", "rootback-snapper", "honey-goby"],
   },
   {
     id: "moonlit-lagoon", name: "Moonlit Lagoon", depth: [2, 9],
     blurb: "Still, silver water. Rare fish rise after dark.",
     scenery: "lagoon",
     palette: { skyTop: "#1a2a5e", skyLow: "#c97a8c", waterTop: "#2a5d84", waterDeep: "#0c2748" },
-    species: ["opal-koi", "pearl-drum", "starback-trout", "violet-darter", "sunscale-carp"],
+    species: ["opal-koi", "pearl-drum", "starback-trout", "violet-darter", "sunscale-carp", "aurora-tetra", "lantern-anchovy"],
   },
   {
     id: "lighthouse-rocks", name: "Lighthouse Rocks", depth: [5, 12],
     blurb: "Surf, stone and strong shoulders required.",
     scenery: "rocks",
     palette: { skyTop: "#1c2c52", skyLow: "#f08a4e", waterTop: "#275f7e", waterDeep: "#0a243e" },
-    species: ["emerald-pike", "indigo-stargazer", "ribbon-eel", "pearl-drum", "sunscale-carp"],
+    species: ["emerald-pike", "indigo-stargazer", "ribbon-eel", "pearl-drum", "sunscale-carp", "gale-bass", "coral-wrasse"],
   },
   {
     id: "deep-channel", name: "Deep Channel", depth: [7, 16],
     blurb: "Cold, dark and worth the wait. Something old lives here.",
     scenery: "deep",
     palette: { skyTop: "#141f45", skyLow: "#e2703a", waterTop: "#24506e", waterDeep: "#081c33" },
-    species: ["ribbon-eel", "moon-catfish", "indigo-stargazer", "king-lanternfish", "abyss-leviathan"],
+    species: ["ribbon-eel", "moon-catfish", "indigo-stargazer", "king-lanternfish", "abyss-leviathan", "umbral-angler", "gale-bass"],
   },
 ];
 
@@ -146,9 +146,57 @@ export const SPECIES = {
   },
   "abyss-leviathan": {
     name: "Abyss Leviathan", shape: "deep", pattern: "crown",
-    body: "#14283e", fin: "#0a1626", belly: "#7ab8d8",
+    body: "#1b3a56", fin: "#0d2036", belly: "#416f92",
     weight: [6.0, 14.0], valuePerKg: 160, fight: 1.45, rarity: "legendary",
     depth: [11.0, 16.0], likes: ["moon-moth", "crab-paste"], boss: true,
+  },
+  "willow-shiner": {
+    name: "Willow Shiner", shape: "slim", pattern: "stripe",
+    body: "#9fd8b4", fin: "#4e9e72", belly: "#f2ffe8",
+    weight: [0.15, 0.8], valuePerKg: 34, fight: 0.42, rarity: "common",
+    depth: [0.4, 2.2], likes: ["glow-worm", "tide-pearl"],
+  },
+  "honey-goby": {
+    name: "Honey Goby", shape: "broad", pattern: "spots",
+    body: "#d99a2b", fin: "#9e6414", belly: "#ffedbe",
+    weight: [0.2, 1.0], valuePerKg: 42, fight: 0.5, rarity: "common",
+    depth: [0.5, 3.0], likes: ["crab-paste", "ember-shrimp"],
+  },
+  "lantern-anchovy": {
+    name: "Lantern Anchovy", shape: "slim", pattern: "lantern",
+    body: "#7ab8d8", fin: "#3e7ea6", belly: "#eaf7ff",
+    weight: [0.1, 0.6], valuePerKg: 64, fight: 0.55, rarity: "fine",
+    depth: [1.0, 4.5], likes: ["glow-worm", "moon-moth"],
+  },
+  "rootback-snapper": {
+    name: "Rootback Snapper", shape: "deep", pattern: "chevron",
+    body: "#a85a3c", fin: "#6e3418", belly: "#f4d8ae",
+    weight: [1.2, 4.8], valuePerKg: 68, fight: 0.98, rarity: "fine",
+    depth: [1.5, 6.0], likes: ["crab-paste", "tide-pearl"],
+  },
+  "aurora-tetra": {
+    name: "Aurora Tetra", shape: "slim", pattern: "aurora",
+    body: "#4ad8c2", fin: "#8a5ae8", belly: "#e8fff8",
+    weight: [0.2, 0.9], valuePerKg: 110, fight: 0.72, rarity: "rare",
+    depth: [2.0, 7.0], likes: ["moon-moth", "tide-pearl"],
+  },
+  "gale-bass": {
+    name: "Gale Bass", shape: "deep", pattern: "bands",
+    body: "#4a7a9e", fin: "#274a66", belly: "#d8ecf7",
+    weight: [1.8, 7.0], valuePerKg: 76, fight: 1.12, rarity: "rare",
+    depth: [4.0, 11.0], likes: ["silver-lure", "ember-shrimp"],
+  },
+  "coral-wrasse": {
+    name: "Coral Wrasse", shape: "round", pattern: "opal",
+    body: "#e86a8a", fin: "#2ea8a0", belly: "#ffe8ee",
+    weight: [0.6, 2.8], valuePerKg: 88, fight: 0.82, rarity: "rare",
+    depth: [3.0, 9.0], likes: ["ember-shrimp", "tide-pearl"],
+  },
+  "umbral-angler": {
+    name: "Umbral Angler", shape: "broad", pattern: "lantern",
+    body: "#241a3e", fin: "#120c26", belly: "#8a7ad8",
+    weight: [2.5, 8.5], valuePerKg: 145, fight: 1.3, rarity: "legendary",
+    depth: [9.0, 16.0], likes: ["moon-moth", "tide-pearl"], boss: true,
   },
 };
 
@@ -160,6 +208,7 @@ export const BAITS = [
   { id: "crab-paste", name: "Crab Paste", price: 5, note: "Rich and heavy. Bottom feeders follow the scent." },
   { id: "ember-shrimp", name: "Ember Shrimp", price: 7, note: "Warm spice. Pike and sprat charge it." },
   { id: "moon-moth", name: "Moon Moth", price: 9, note: "Pale wings for night water. Rare fish rise." },
+  { id: "tide-pearl", name: "Tide Pearl", price: 11, note: "A pearl that hums with the turning tide. Legends listen." },
 ];
 
 export const UPGRADES = [
@@ -185,6 +234,37 @@ export const WEATHERS = [
   { id: "golden", name: "Golden Hour", bite: 1.25, note: "Low sun, bold fish, long shadows." },
   { id: "storm-edge", name: "Storm Edge", bite: 1.45, note: "Electric air. Big fish feed before the rain." },
 ];
+
+// Four tide phases turn through the evening. The tide is a real system,
+// not a label: it speeds or slows bites, lifts catch value, and pulls
+// rare and deep fish into reach on the flood and the ebb.
+export const TIDES = [
+  { id: "slack", name: "Slack Water", bite: 0.92, value: 1.0, rare: 0.9,
+    hint: "still water, patient fish", arrow: "·" },
+  { id: "flood", name: "Flood Tide", bite: 1.28, value: 1.1, rare: 1.45,
+    hint: "the sea pushes in — rare fish ride it", arrow: "⇑" },
+  { id: "high", name: "High Tide", bite: 1.12, value: 1.2, rare: 1.2,
+    hint: "deep water over the pier stones, best prices", arrow: "▲" },
+  { id: "ebb", name: "Ebb Tide", bite: 1.38, value: 1.06, rare: 1.55,
+    hint: "the current runs out — predators hunt the flow", arrow: "⇓" },
+];
+
+export function tideFor(minutes, day = 1) {
+  const step = Math.floor((minutes - 17 * 60) / 48) + (day - 1) * 2;
+  return TIDES[((step % 4) + 4) % 4];
+}
+
+// Tide Tournament: every counted catch scores points by value and rarity;
+// tiers are the pier's evening leaderboard, from Deckhand to Tide Legend.
+export const TOURNAMENT_TIERS = [
+  [0, "Deckhand"], [120, "Pier Regular"], [300, "Lantern Angler"],
+  [550, "Tide Runner"], [900, "Estuary Champion"], [1400, "Tide Legend"],
+];
+export function tournamentTier(points) {
+  let tier = TOURNAMENT_TIERS[0][1];
+  for (const [need, name] of TOURNAMENT_TIERS) if (points >= need) tier = name;
+  return tier;
+}
 
 // The evening in four acts; each act favours different water.
 export function dayPhase(minutes) {
@@ -216,7 +296,7 @@ export function makeRandom(seed) {
   };
 }
 
-export function speciesForSpot(spot, baitId, rng, luck = 0, night = false) {
+export function speciesForSpot(spot, baitId, rng, luck = 0, night = false, tide = null) {
   const pool = [];
   for (const id of spot.species) {
     const s = SPECIES[id];
@@ -225,6 +305,8 @@ export function speciesForSpot(spot, baitId, rng, luck = 0, night = false) {
     if (s.rarity === "rare" || s.rarity === "legendary") weight *= 1 + luck * 0.55;
     if (night && (s.rarity === "rare" || s.rarity === "legendary")) weight *= 1.7;
     if (s.boss && !night) weight *= 0.25;   // the Leviathan mostly keeps night hours
+    if (tide && (s.rarity === "rare" || s.rarity === "legendary")) weight *= tide.rare;
+    if (tide && tide.id === "high" && s.depth[0] >= 5) weight *= 1.5; // deep fish over the stones
     pool.push({ id, weight });
   }
   let roll = rng.next() * pool.reduce((sum, p) => sum + p.weight, 0);

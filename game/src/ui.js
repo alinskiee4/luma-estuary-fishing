@@ -2,7 +2,7 @@
 // card, and the two panels that prove the day was worth something —
 // the catch log and the pier shop.
 
-import { SPOTS, SPECIES, SPECIES_COUNT, BAITS, UPGRADES, clockLabel, dayPhase } from "./world.js";
+import { SPOTS, SPECIES, SPECIES_COUNT, BAITS, UPGRADES, clockLabel, dayPhase, tideFor, tournamentTier } from "./world.js";
 import { currentBait, upgradePrice } from "./fishing.js";
 import { nextOpenQuest, questProgressText } from "./quests.js";
 
@@ -12,7 +12,7 @@ export function createUI(handlers) {
   const ui = {
     panel: null, // "log" | "shop" | null
     els: {
-      day: $("hud-day"), clock: $("hud-clock"), weather: $("hud-weather"),
+      day: $("hud-day"), clock: $("hud-clock"), weather: $("hud-weather"), tide: $("hud-tide"),
       coins: $("hud-coins"), caught: $("hud-caught"), worth: $("hud-worth"),
       prompt: $("prompt"), toast: $("toast"),
       powerWrap: $("power-wrap"), powerFill: $("power-fill"), powerLabel: $("power-label"),
@@ -25,7 +25,7 @@ export function createUI(handlers) {
       panelBody: $("panel-body"), panelFoot: $("panel-foot"),
       baitName: $("bait-name"), logCount: $("log-count"), soundState: $("sound-state"),
       questCount: $("quest-count"),
-      trackerQuest: $("tracker-quest"), trackerStreak: $("tracker-streak"),
+      trackerQuest: $("tracker-quest"), trackerStreak: $("tracker-streak"), trackerTournament: $("tracker-tournament"),
       trackerForecast: $("tracker-forecast"),
       spots: [...document.querySelectorAll(".spot")],
     },
@@ -85,6 +85,8 @@ export function syncUI(ui, game) {
   e.day.textContent = game.day;
   e.clock.textContent = clockLabel(game.clock);
   e.weather.textContent = game.weather.name;
+  const tide = tideFor(game.clock, game.day);
+  if (e.tide) e.tide.textContent = `${tide.name.replace(" Tide", "").replace(" Water", "")} ${tide.arrow}`;
   e.coins.textContent = game.coins;
   e.caught.textContent = `${game.dayCaught} fish`;
   e.worth.textContent = `${game.dayWorth}c`;
@@ -100,9 +102,9 @@ export function syncUI(ui, game) {
     ? `Quest: ${quest.label} (${questProgressText(quest)}) +${quest.bonus}c`
     : "Quests: all complete";
   e.trackerStreak.textContent = `Streak ×${game.streak}${game.streak >= 3 ? " — hot hand!" : ""}`;
-  e.trackerForecast.textContent = game.forecast && game.forecast.length
-    ? `Forecast: ${game.forecast.map((w) => w.name).join(" → ")}`
-    : "Forecast: —";
+  e.trackerForecast.textContent = `Tide: ${tide.name} ${tide.arrow} · bites ×${tide.bite} · value ×${tide.value}`;
+  if (e.trackerTournament) e.trackerTournament.textContent =
+    `Tide Tournament: ${game.tournament || 0} pts · ${tournamentTier(game.tournament || 0)}`;
   e.spots.forEach((btn, i) => btn.classList.toggle("active", i === game.spotIndex));
 
   if (game.toast && game.time < game.toastUntil) {
@@ -145,6 +147,7 @@ export function syncUI(ui, game) {
     if (entry && entry.perfect) bonuses.push(`perfect +${entry.perfectBonus}c`);
     if (entry && entry.streakBonus) bonuses.push(`streak +${entry.streakBonus}c`);
     if (entry && entry.discoveryBonus) bonuses.push(`new species +${entry.discoveryBonus}c`);
+    if (entry && entry.tideBonus) bonuses.push(`${entry.tide || "tide"} +${entry.tideBonus}c`);
     e.catchValue.textContent =
       `+${entry ? entry.value : fish.value} coins to today's worth (${game.dayWorth}c)` +
       (bonuses.length ? ` · ${bonuses.join(" · ")}` : "");
@@ -164,7 +167,7 @@ export function renderLogPanel(ui, game) {
   }).join("");
   const recent = game.log.length === 0
     ? `<p class="panel-note">No fish yet. The estuary is patient — cast into the lantern light.</p>`
-    : game.log.slice(0, 6).map((entry) => `
+    : game.log.slice(0, 4).map((entry) => `
       <div class="log-row">
         <div>
           <span class="fish-name">${entry.species}</span>
@@ -206,7 +209,9 @@ export function renderQuestPanel(ui, game) {
      <div class="quest-row"><span>Best fish</span><span class="fish-value">${game.bestKg ? game.bestKg.toFixed(2) + " kg" : "—"}</span></div>
      <div class="quest-row"><span>Best streak</span><span class="fish-value">×${game.bestStreak}</span></div>
      <div class="quest-row"><span>Perfect strikes</span><span class="fish-value">${game.perfects}</span></div>
-     <div class="quest-row"><span>All-time catches</span><span class="fish-value">${game.totalCaught}</span></div>` +
+     <div class="quest-row"><span>All-time catches</span><span class="fish-value">${game.totalCaught}</span></div>
+     <h3 class="panel-h">Tide Tournament</h3>
+     <div class="quest-row"><span>${tournamentTier(game.tournament || 0)} — points from value, rarity &amp; perfect strikes</span><span class="fish-value">${game.tournament || 0} pts</span></div>` +
     (game.forecast && game.forecast.length
       ? `<h3 class="panel-h">Forecast</h3><p class="panel-note">Next evenings: ${
           game.forecast.map((w) => `${w.name} (bites ×${w.bite})`).join(" → ")}</p>`
@@ -245,7 +250,7 @@ export function renderShopPanel(ui, game, handlers) {
   ui.els.panelBody.innerHTML =
     `<p class="panel-note">The pier buys today's catch at dusk's end (${game.dayWorth}c so far).
      Bait and tackle that change the cast:</p>
-     <h3 class="panel-h">Bait tin — five baits</h3><div class="shop-grid">${baitRows}</div>
+     <h3 class="panel-h">Bait tin — six baits</h3><div class="shop-grid">${baitRows}</div>
      <h3 class="panel-h">Tackle — six upgrades</h3><div class="shop-grid">${upgradeRows}</div>`;
   ui.els.panelFoot.innerHTML =
     `Purse <b>${game.coins}c</b> · today's catch worth <b>${game.dayWorth}c</b> (${game.dayCaught} fish)`;

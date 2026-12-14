@@ -153,6 +153,7 @@ function stageCatch(speciesId, kg, cm, value, spotIndex, clock, perfect = false)
     kg, cm, value, spot: SPOTS[spotIndex].name, clock, day: game.day, perfect,
   };
   game.log.unshift(entry);
+  game.tournament = (game.tournament || 0) + Math.round(value / 9) + (perfect ? 12 : 0);
   game.dayWorth += value;
   game.dayCaught += 1;
   game.totalCaught += 1;
@@ -168,51 +169,56 @@ function stageScene(name) {
   game.clock = 18 * 60 + 24;
   game.weather = WEATHERS[1];
   if (name === "fight") {
-    // Cover: a perfect strike on a big fish at the lagoon, streak hot,
-    // quest nearly done — the whole game in one frame.
-    game.spotIndex = 3;
-    game.clock = 18 * 60 + 24;
-    game.weather = WEATHERS[4];
+    // Cover: the Abyss Leviathan leaps on a perfect strike at high tide,
+    // streak hot, tournament points climbing — the whole game in one frame.
+    game.spotIndex = 5;
+    game.clock = 19 * 60 + 12;
+    game.weather = WEATHERS[5];
     seedShadows(game);
-    stageCatch("opal-koi", 2.41, 55, 159, 3, 18 * 60 + 58, true);
-    stageCatch("pearl-drum", 3.08, 62, 179, 3, 18 * 60 + 41);
-    stageCatch("violet-darter", 0.74, 34, 58, 3, 18 * 60 + 22);
-    stageCatch("sunscale-carp", 3.66, 68, 198, 3, 18 * 60 + 5);
-    game.coins = 286;
-    game.streak = 4;
-    game.bestStreak = 6;
-    game.perfects = 3;
-    game.baitIndex = 4;
-    game.quests[0] = { ...game.quests[0], label: "Catch 2 × Opal Koi", speciesId: "opal-koi", have: 1 };
+    stageCatch("aurora-tetra", 0.74, 34, 92, 3, 18 * 60 + 58, true);
+    stageCatch("gale-bass", 5.12, 84, 389, 4, 18 * 60 + 41);
+    stageCatch("coral-wrasse", 2.18, 52, 192, 4, 18 * 60 + 22);
+    stageCatch("umbral-angler", 6.44, 98, 934, 5, 18 * 60 + 5, true);
+    stageCatch("lantern-anchovy", 0.42, 26, 31, 1, 17 * 60 + 52);
+    game.coins = 612;
+    game.streak = 5;
+    game.bestStreak = 8;
+    game.perfects = 4;
+    game.baitIndex = 5;
+    game.baitStock["tide-pearl"] = 3;
+    game.tournament = 486;
+    game.quests[0] = { ...game.quests[0], label: "Land a legendary fish", speciesId: "abyss-leviathan", have: 0, need: 1, bonus: 150 };
     game.quests[1] = { ...game.quests[1], have: 5.2 };
     game.quests[2] = { ...game.quests[2], have: 1 };
     game.phase = "fighting";
     game.cast = {
-      power: 0.72, sweet: true, distance: 17, targetX: 1010,
-      bobberX: 1010, bobberY: 392, t: 1, nibbles: 2, perfect: true, boss: false,
-      hooked: { speciesId: "king-lanternfish", kg: 4.12, cm: 76, value: 494 },
-      tension: 0.66, stamina: 0.55, fishDist: 8.6,
-      surge: 0.9, surgeTimer: 0.9, fishX: 845, fishDepth: 0.1,
+      power: 0.74, sweet: true, distance: 18, targetX: 1040,
+      bobberX: 1040, bobberY: 392, t: 1, nibbles: 2, perfect: true, boss: true,
+      hooked: { speciesId: "abyss-leviathan", kg: 9.86, cm: 132, value: 1578 },
+      tension: 0.74, stamina: 0.62, fishDist: 7.4,
+      surge: 1.1, surgeTimer: 0.9, fishX: 838, fishDepth: 0.07,
       reeling: true, strainWarned: 0,
     };
-    game.toast = "PERFECT STRIKE! +50% value if you land it";
+    game.toast = "PERFECT STRIKE — ABYSS LEVIATHAN! +50% if you land it";
     game.toastUntil = game.time + 999;
   } else if (name === "caught") {
     game.spotIndex = 5;
     game.clock = 19 * 60 + 38;
     game.weather = WEATHERS[0];
     seedShadows(game);
-    stageCatch("moon-catfish", 2.74, 58, 121, 5, 18 * 60 + 47);
-    stageCatch("ribbon-eel", 1.18, 63, 85, 5, 18 * 60 + 31);
+    stageCatch("gale-bass", 4.66, 79, 354, 4, 18 * 60 + 47);
+    stageCatch("aurora-tetra", 0.81, 36, 101, 3, 18 * 60 + 31, true);
     stageCatch("indigo-stargazer", 2.02, 54, 194, 5, 18 * 60 + 12, true);
-    game.coins = 332;
-    game.streak = 3;
-    game.baitIndex = 4;
+    game.coins = 468;
+    game.streak = 4;
+    game.baitIndex = 5;
+    game.baitStock["tide-pearl"] = 2;
+    game.tournament = 612;
     game.phase = "fighting";
     game.cast = {
       power: 0.7, sweet: true, distance: 16, targetX: 980,
       bobberX: 980, bobberY: 392, t: 1, nibbles: 1, perfect: true, boss: false,
-      hooked: { speciesId: "king-lanternfish", kg: 3.86, cm: 71, value: 463 },
+      hooked: { speciesId: "umbral-angler", kg: 6.92, cm: 104, value: 1003 },
       tension: 0.3, stamina: 0.1, fishDist: 0.3,
       surge: 0, surgeTimer: 2, fishX: 470, fishDepth: 0.3,
       reeling: false, strainWarned: 0,
@@ -235,8 +241,17 @@ function stageScene(name) {
     stageCatch("violet-darter", 0.74, 34, 58, 3, 18 * 60 + 45);
     stageCatch("ribbon-eel", 1.41, 66, 102, 5, 18 * 60 + 41);
     stageCatch("indigo-stargazer", 2.02, 54, 194, 5, 18 * 60 + 49, true);
-    game.coins = 448;
-    game.streak = 5;
+    stageCatch("willow-shiner", 0.62, 30, 24, 0, 17 * 60 + 44);
+    stageCatch("honey-goby", 0.84, 33, 39, 2, 17 * 60 + 57);
+    stageCatch("lantern-anchovy", 0.48, 27, 34, 1, 18 * 60 + 9);
+    stageCatch("rootback-snapper", 3.42, 66, 233, 2, 18 * 60 + 15);
+    stageCatch("aurora-tetra", 0.74, 34, 92, 3, 18 * 60 + 28, true);
+    stageCatch("gale-bass", 5.12, 84, 389, 4, 18 * 60 + 33);
+    stageCatch("coral-wrasse", 2.18, 52, 192, 4, 18 * 60 + 38);
+    stageCatch("king-lanternfish", 4.12, 76, 494, 5, 18 * 60 + 52, true);
+    game.coins = 726;
+    game.tournament = 838;
+    game.streak = 6;
     game.bestStreak = 7;
     game.perfects = 4;
     game.phase = "waiting";
@@ -257,10 +272,11 @@ function stageScene(name) {
     stageCatch("copper-bream", 1.78, 43, 64, 1, 18 * 60 + 21);
     stageCatch("starback-trout", 1.92, 52, 111, 1, 18 * 60 + 39, true);
     stageCatch("opal-koi", 2.41, 55, 159, 3, 18 * 60 + 47);
-    game.coins = 514;
-    game.streak = 4;
-    game.upgrades = { rod: 1, line: 1, reel: 1, lantern: 1, charm: 1, net: 0 };
-    game.baitStock = { "glow-worm": 11, "silver-lure": 4, "crab-paste": 6, "ember-shrimp": 3, "moon-moth": 2 };
+    game.coins = 688;
+    game.streak = 5;
+    game.tournament = 704;
+    game.upgrades = { rod: 2, line: 1, reel: 2, lantern: 1, charm: 2, net: 1 };
+    game.baitStock = { "glow-worm": 11, "silver-lure": 4, "crab-paste": 6, "ember-shrimp": 3, "moon-moth": 2, "tide-pearl": 3 };
     game.phase = "idle";
     togglePanel(ui, "shop", handlers);
   }

@@ -2,7 +2,7 @@
 // layered water, fish you can recognise by shape and pattern, and the line
 // that ties the fisher to whatever is on the end of it.
 
-import { VIEW, SPOTS, SPECIES, duskAmount } from "./world.js";
+import { VIEW, SPOTS, SPECIES, duskAmount, tideFor } from "./world.js";
 
 const W = VIEW.width;
 const H = VIEW.height;
@@ -107,6 +107,46 @@ function drawSky(ctx, game) {
     ctx.restore();
   }
 
+  // Painted cloud bands catching the last light.
+  for (let i = 0; i < 7; i++) {
+    const cx = ((i * 263 + game.time * (3 + i)) % 1500) - 110;
+    const cy = 58 + i * 34;
+    const cw = 150 + (i % 3) * 70;
+    ctx.save();
+    ctx.globalAlpha = 0.16 + (i % 3) * 0.05;
+    ctx.fillStyle = i % 2 ? "#f7c8a8" : "#a8a8d8";
+    for (const [ox, oy, r] of [[0,0,34],[42,6,26],[-46,8,24],[84,12,18]]) {
+      ctx.beginPath(); ctx.ellipse(cx + ox, cy + oy, r * 1.9, r * 0.42, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+  // A shooting star now and then, for the lantern-night wishers.
+  const shoot = (game.time * 0.07 + 0.37) % 1;
+  if (dusk > 0.55 && shoot < 0.09) {
+    const sx = 300 + shoot * 5200, sy = 60 + shoot * 1500;
+    const grad = ctx.createLinearGradient(sx, sy, sx - 90, sy - 26);
+    grad.addColorStop(0, "rgba(255,250,220,0.95)"); grad.addColorStop(1, "rgba(255,250,220,0)");
+    ctx.strokeStyle = grad; ctx.lineWidth = 2.6; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx - 90, sy - 26); ctx.stroke();
+  }
+  // Pine ridge + village windows on the far shore.
+  ctx.fillStyle = mix("#33365c", "#121a34", dusk * 0.6);
+  for (let i = 0; i < 46; i++) {
+    const x = 400 + i * 19 + ((i * 37) % 9);
+    const hgt = 22 + ((i * 53) % 30);
+    const base = 348 - Math.sin(i * 0.42) * 16;
+    ctx.beginPath();
+    ctx.moveTo(x - 9, base); ctx.lineTo(x, base - hgt); ctx.lineTo(x + 9, base);
+    ctx.closePath(); ctx.fill();
+  }
+  for (let i = 0; i < 26; i++) {
+    const x = 470 + ((i * 173) % 740), y = 330 + ((i * 61) % 34);
+    ctx.save();
+    ctx.globalAlpha = (0.35 + dusk * 0.6) * (0.7 + 0.3 * Math.sin(game.time * 2 + i * 3));
+    ctx.fillStyle = "#ffd98a"; ctx.fillRect(x, y, 4.5, 5.5);
+    ctx.restore();
+  }
+
   // Birds heading home.
   ctx.strokeStyle = "rgba(24,30,54,0.8)";
   ctx.lineWidth = 2.4;
@@ -177,6 +217,76 @@ function drawWater(ctx, game) {
     ctx.fill();
   }
 
+  // God-rays slanting through the top metres.
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  for (let i = 0; i < 6; i++) {
+    const rx = 520 + i * 128 + Math.sin(game.time * 0.4 + i) * 14;
+    const grad = ctx.createLinearGradient(rx, WL, rx - 70, H);
+    grad.addColorStop(0, `rgba(255,205,130,${0.1 - dusk * 0.05})`);
+    grad.addColorStop(1, "rgba(255,205,130,0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(rx, WL); ctx.lineTo(rx + 44, WL); ctx.lineTo(rx - 26, H); ctx.lineTo(rx - 96, H);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+  // Bioluminescent plankton drifting with the tide.
+  const tideDir = (game.tideArrow === "⇓") ? -1 : 1;
+  for (let i = 0; i < 70; i++) {
+    const x = 410 + ((i * 197 + game.time * (7 + (i % 5) * 3) * tideDir) % 860 + 860) % 860;
+    const y = WL + 26 + ((i * 89) % 270);
+    const tw = 0.4 + 0.6 * Math.abs(Math.sin(game.time * 1.7 + i * 2.3));
+    ctx.save();
+    ctx.globalAlpha = (0.14 + dusk * 0.4) * tw;
+    ctx.fillStyle = i % 4 ? "#9be7ff" : "#ffd98a";
+    ctx.beginPath(); ctx.arc(x, y, i % 6 === 0 ? 2.6 : 1.6, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  // Tide current streaks: long arrows of moving water.
+  ctx.lineCap = "round";
+  for (let i = 0; i < 16; i++) {
+    const y = WL + 30 + ((i * 67) % 250);
+    const x = 430 + ((i * 281 + game.time * 46 * tideDir) % 900 + 900) % 900;
+    ctx.strokeStyle = `rgba(190,232,255,${0.1 + (i % 3) * 0.05})`;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(x + 34 * tideDir, y - 3, x + 72 * tideDir, y);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x + 72 * tideDir, y);
+    ctx.lineTo(x + 60 * tideDir, y - 5); ctx.lineTo(x + 60 * tideDir, y + 5);
+    ctx.stroke();
+  }
+  // Foam lace along the waterline + rising bubbles from the weed beds.
+  ctx.strokeStyle = "rgba(245,252,255,0.5)"; ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let x = 300; x <= W; x += 16) {
+    const y = WL + 3 + Math.sin(x * 0.05 + game.time * 2.2) * 2.4;
+    if (x === 300) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+  for (let i = 0; i < 26; i++) {
+    const bx = 460 + ((i * 149) % 780);
+    const by = H - 18 - ((game.time * (16 + (i % 4) * 7) + i * 67) % 250);
+    ctx.strokeStyle = "rgba(220,245,255,0.4)"; ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.arc(bx + Math.sin(game.time * 2 + i) * 4, by, 2 + (i % 3), 0, Math.PI * 2); ctx.stroke();
+  }
+  // Foreground kelp framing the right edge.
+  for (let i = 0; i < 9; i++) {
+    const x = 1196 + i * 11;
+    const sway = Math.sin(game.time * 0.9 + i * 1.6) * 12;
+    ctx.strokeStyle = `rgba(24,${86 + i * 6},64,0.85)`;
+    ctx.lineWidth = 7 - i * 0.4; ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(x, H + 6);
+    ctx.bezierCurveTo(x + sway, H - 110, x - sway, H - 210, x + sway * 1.6, H - 300 - (i % 3) * 36);
+    ctx.stroke();
+    ctx.fillStyle = "rgba(52,140,96,0.8)";
+    ctx.beginPath(); ctx.ellipse(x + sway, H - 170 - (i % 4) * 34, 13, 5.5, 0.7, 0, Math.PI * 2); ctx.fill();
+  }
+
   // Surface ripple lines.
   ctx.lineWidth = 1.6;
   for (let i = 0; i < 34; i++) {
@@ -201,6 +311,19 @@ export function drawFish(ctx, speciesId, x, y, size, dir, opts = {}) {
   if (opts.tilt) ctx.rotate(opts.tilt);
   if (opts.alpha !== undefined) ctx.globalAlpha = opts.alpha;
   const wag = Math.sin(opts.time * 9 + x * 0.05) * 0.16;
+  // Rare fish carry their own light; every fish casts a soft shadow.
+  if (s.rarity === "rare" || s.rarity === "legendary") {
+    const g = ctx.createRadialGradient(0, 0, 4, 0, 0, w * 0.85);
+    g.addColorStop(0, s.rarity === "legendary" ? "rgba(150,220,255,0.4)" : "rgba(255,190,230,0.3)");
+    g.addColorStop(1, "rgba(150,220,255,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(-w, -w * 0.7, w * 2, w * 1.4);
+  }
+  ctx.save();
+  ctx.globalAlpha *= 0.28;
+  ctx.fillStyle = "#06121f";
+  ctx.beginPath(); ctx.ellipse(0, h * 0.85, w * 0.46, h * 0.2, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
 
   // Tail.
   ctx.save();
@@ -238,6 +361,17 @@ export function drawFish(ctx, speciesId, x, y, size, dir, opts = {}) {
     ctx.quadraticCurveTo(-w * 0.12, h * 0.72, -w / 2, 0);
   }
   ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = "rgba(10,24,40,0.45)"; ctx.lineWidth = Math.max(1.4, 2 * size);
+  ctx.stroke();
+  // Wet highlight along the back.
+  ctx.save();
+  ctx.globalAlpha *= 0.5;
+  ctx.strokeStyle = "rgba(255,255,255,0.75)"; ctx.lineWidth = Math.max(1.6, 3 * size); ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(-w * 0.34, -h * 0.3);
+  ctx.quadraticCurveTo(0, -h * 0.58, w * 0.34, -h * 0.26);
+  ctx.stroke();
+  ctx.restore();
 
   // Dorsal + pectoral fins.
   ctx.fillStyle = s.fin;
@@ -324,6 +458,15 @@ export function drawFish(ctx, speciesId, x, y, size, dir, opts = {}) {
       ctx.fillStyle = ["rgba(255,170,200,0.75)", "rgba(150,220,255,0.75)", "rgba(255,225,150,0.8)"][i % 3];
       ctx.beginPath(); ctx.arc(sx, sy, 4.2 * size, 0, Math.PI * 2); ctx.fill();
     }
+  } else if (s.pattern === "aurora") {
+    for (let band = 0; band < 3; band++) {
+      ctx.strokeStyle = ["rgba(120,255,220,0.85)", "rgba(190,140,255,0.8)", "rgba(255,170,220,0.75)"][band];
+      ctx.lineWidth = 4.5 * size; ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(-w * 0.44, -h * 0.18 + band * h * 0.2);
+      ctx.bezierCurveTo(-w * 0.15, -h * 0.42 + band * h * 0.2, w * 0.15, h * 0.05 + band * h * 0.16, w * 0.44, -h * 0.1 + band * h * 0.18);
+      ctx.stroke();
+    }
   } else if (s.pattern === "crown") {
     // The Leviathan wears a crown of cold light along its spine.
     for (let i = 0; i < 7; i++) {
@@ -339,6 +482,13 @@ export function drawFish(ctx, speciesId, x, y, size, dir, opts = {}) {
     ctx.beginPath();
     ctx.moveTo(-w * 0.42, h * 0.18);
     ctx.quadraticCurveTo(0, h * 0.42, w * 0.42, h * 0.1);
+    ctx.stroke();
+  }
+  // Scale sheen over every pattern.
+  ctx.strokeStyle = "rgba(255,255,255,0.16)"; ctx.lineWidth = 1.3;
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 7; c++) {
+    ctx.beginPath();
+    ctx.arc(-w * 0.38 + c * w * 0.13, -h * 0.22 + r * h * 0.24, w * 0.07, 0.2, Math.PI - 0.2);
     ctx.stroke();
   }
   ctx.restore();
@@ -380,6 +530,13 @@ export function drawFish(ctx, speciesId, x, y, size, dir, opts = {}) {
   ctx.beginPath(); ctx.arc(w * 0.36, -h * 0.14, 4.6 * size, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = "#14202e";
   ctx.beginPath(); ctx.arc(w * 0.375, -h * 0.14, 2.6 * size, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#fff";
+  ctx.beginPath(); ctx.arc(w * 0.385, -h * 0.19, 1.1 * size, 0, Math.PI * 2); ctx.fill();
+  // Mouth, open when the fish is fighting for the surface.
+  ctx.strokeStyle = "rgba(16,28,42,0.65)"; ctx.lineWidth = Math.max(1.4, 2.2 * size); ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.arc(w * 0.47, h * 0.08, h * 0.13, 0.5, 2.2);
+  ctx.stroke();
   ctx.restore();
 }
 
@@ -475,6 +632,50 @@ function drawPier(ctx, game) {
       ctx.stroke();
     }
   });
+
+  // String lights sagging between the lantern posts.
+  const posts = [168, 330, 462];
+  for (let sIdx = 0; sIdx < posts.length - 1; sIdx++) {
+    const x0 = posts[sIdx], x1 = posts[sIdx + 1];
+    const y0 = deckY - 132 - (sIdx === 0 ? 0 : 14), y1 = deckY - 132 - (sIdx === 0 ? 14 : 0);
+    ctx.strokeStyle = "rgba(30,24,18,0.85)"; ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.quadraticCurveTo((x0 + x1) / 2, Math.max(y0, y1) + 34, x1, y1);
+    ctx.stroke();
+    for (let b = 1; b < 8; b++) {
+      const t = b / 8;
+      const bx = x0 + (x1 - x0) * t;
+      const by = (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * (Math.max(y0, y1) + 34) + t * t * y1;
+      const glow = ctx.createRadialGradient(bx, by + 7, 1, bx, by + 7, 17);
+      glow.addColorStop(0, "rgba(255,214,140,0.85)"); glow.addColorStop(1, "rgba(255,190,100,0)");
+      ctx.fillStyle = glow; ctx.fillRect(bx - 18, by - 11, 36, 36);
+      ctx.fillStyle = ["#ffd166", "#ff9e7a", "#9be7ff", "#ffb3d9"][b % 4];
+      ctx.beginPath(); ctx.arc(bx, by + 7, 3.6, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  // The pier cat, supervising. A gull keeps the far post.
+  ctx.fillStyle = "#232946";
+  ctx.beginPath(); ctx.ellipse(452, deckY - 9, 17, 10, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(466, deckY - 20, 8.5, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(460, deckY - 27); ctx.lineTo(462, deckY - 36); ctx.lineTo(467, deckY - 28);
+  ctx.moveTo(469, deckY - 28); ctx.lineTo(474, deckY - 36); ctx.lineTo(475, deckY - 26);
+  ctx.fill();
+  ctx.strokeStyle = "#232946"; ctx.lineWidth = 4.5; ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(436, deckY - 10);
+  ctx.quadraticCurveTo(424, deckY - 26 + Math.sin(game.time * 1.8) * 4, 430, deckY - 40);
+  ctx.stroke();
+  ctx.fillStyle = "#ffd166";
+  ctx.beginPath(); ctx.arc(463, deckY - 21, 1.7, 0, Math.PI * 2); ctx.arc(470, deckY - 21, 1.7, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#eef2f7";
+  ctx.beginPath(); ctx.ellipse(150, deckY - 128, 15, 8.5, -0.15, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(163, deckY - 136, 6, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#f2a13c";
+  ctx.beginPath(); ctx.moveTo(168, deckY - 136); ctx.lineTo(180, deckY - 133); ctx.lineTo(168, deckY - 131); ctx.fill();
+  ctx.fillStyle = "#22304a";
+  ctx.beginPath(); ctx.arc(165, deckY - 138, 1.8, 0, Math.PI * 2); ctx.fill();
 
   // Tackle crate, bucket and a resting net on the deck.
   ctx.fillStyle = "#7a5527";
@@ -577,7 +778,8 @@ function drawLineAndBobber(ctx, game, tip) {
   if (game.phase === "flying" || game.phase === "waiting" || game.phase === "bite") {
     end = { x: cast.bobberX, y: cast.bobberY };
   } else if (game.phase === "fighting" && cast.hooked) {
-    end = { x: cast.fishX + 30, y: WL + 30 + cast.fishDepth * (H - WL - 80) };
+    const leap = cast.fishDepth < 0.3 ? Math.sin((0.3 - cast.fishDepth) / 0.3 * Math.PI) : 0;
+    end = { x: cast.fishX + 44, y: WL + 18 + cast.fishDepth * (H - WL - 80) - leap * 86 };
   } else if (game.phase === "caught" && cast.hooked) {
     end = { x: game.fisherX + 196, y: WL - 30 + Math.sin(game.time * 6) * 7 };
   }
@@ -626,11 +828,29 @@ function drawHookedFish(ctx, game) {
   const cast = game.cast;
   if (!cast || !cast.hooked) return;
   if (game.phase === "fighting") {
-    const y = WL + 30 + cast.fishDepth * (H - WL - 80);
-    const size = (cast.boss ? 1.55 : 1.05) + Math.min(1.15, cast.hooked.kg * 0.24);
+    const leap = cast.fishDepth < 0.3 ? Math.sin((0.3 - cast.fishDepth) / 0.3 * Math.PI) : 0;
+    const y = WL + 30 + cast.fishDepth * (H - WL - 80) - leap * 86;
+    const size = (cast.boss ? 1.9 : 1.22) + Math.min(1.3, cast.hooked.kg * 0.26);
     const dir = cast.surge > 0 ? 1 : -1;
+    // Crown splash + expanding rings where it breaks the surface.
+    if (leap > 0.12) {
+      for (let r = 0; r < 3; r++) {
+        ctx.strokeStyle = `rgba(240,252,255,${0.65 - r * 0.18})`; ctx.lineWidth = 3 - r * 0.6;
+        ctx.beginPath();
+        ctx.ellipse(cast.fishX, WL + 7, 52 + r * 34 + Math.sin(game.time * 6 + r) * 6, 8 + r * 4, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.fillStyle = "rgba(240,252,255,0.92)";
+      for (let i = 0; i < 30; i++) {
+        const a = (i / 30) * Math.PI;
+        const dist = 34 + ((i * 37) % 52) + Math.sin(game.time * 9 + i) * 7;
+        const px = cast.fishX + Math.cos(a) * dist * 1.45;
+        const py = WL + 2 - Math.sin(a) * dist * (0.75 + leap * 0.5);
+        ctx.beginPath(); ctx.arc(px, py, 2.2 + (i % 3), 0, Math.PI * 2); ctx.fill();
+      }
+    }
     drawFish(ctx, cast.hooked.speciesId, cast.fishX, y, size, dir, {
-      time: game.time, tilt: cast.surge > 0 ? 0.12 : -0.08,
+      time: game.time, tilt: (cast.surge > 0 ? 0.12 : -0.08) - leap * 0.42 * dir,
     });
     // Thrashing spray when it nears the surface.
     if (cast.fishDepth < 0.42) {
@@ -722,6 +942,18 @@ function drawEffects(ctx, game) {
       ctx.stroke();
     }
   }
+  // Fireflies over the bank, drifting lantern motes over the water.
+  for (let i = 0; i < 34; i++) {
+    const x = 60 + ((i * 211 + Math.sin(game.time * 0.5 + i * 2.1) * 36) % 1160);
+    const y = 300 + ((i * 83) % 210) + Math.sin(game.time * 1.3 + i * 1.7) * 13;
+    const tw = 0.35 + 0.65 * Math.abs(Math.sin(game.time * 2.1 + i * 2.9));
+    ctx.save();
+    ctx.globalAlpha = tw * 0.8;
+    const g = ctx.createRadialGradient(x, y, 0.5, x, y, 11);
+    g.addColorStop(0, "rgba(255,232,160,0.95)"); g.addColorStop(1, "rgba(255,220,140,0)");
+    ctx.fillStyle = g; ctx.fillRect(x - 12, y - 12, 24, 24);
+    ctx.restore();
+  }
   // Vignette to seat the interface.
   const v = ctx.createRadialGradient(W / 2, H / 2, H * 0.42, W / 2, H / 2, H * 0.95);
   v.addColorStop(0, "rgba(8,12,26,0)");
@@ -791,6 +1023,7 @@ function drawSpotScenery(ctx, game) {
 }
 
 export function renderScene(ctx, game) {
+  game.tideArrow = tideFor(game.clock, game.day).arrow;
   drawSky(ctx, game);
   drawWater(ctx, game);
   drawSpotScenery(ctx, game);
