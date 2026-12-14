@@ -26,17 +26,27 @@
   </header>
 
   <nav id="spots" aria-label="Fishing spots">
-    <button data-spot="0" class="spot active"><b>1</b> Reed Shallows<small>0–3 m · perch &amp; minnows</small></button>
-    <button data-spot="1" class="spot"><b>2</b> Lantern Pier<small>3–7 m · bream &amp; trout</small></button>
-    <button data-spot="2" class="spot"><b>3</b> Deep Channel<small>7–14 m · eels &amp; lanternfish</small></button>
+    <button data-spot="0" class="spot"><b>1</b> Reed Shallows<small>0–3 m · perch &amp; sprat</small></button>
+    <button data-spot="1" class="spot active"><b>2</b> Lantern Pier<small>3–7 m · bream &amp; trout</small></button>
+    <button data-spot="2" class="spot"><b>3</b> Misty Mangroves<small>1–5 m · pike &amp; darters</small></button>
+    <button data-spot="3" class="spot"><b>4</b> Moonlit Lagoon<small>2–9 m · koi &amp; pearl drum</small></button>
+    <button data-spot="4" class="spot"><b>5</b> Lighthouse Rocks<small>5–12 m · stargazer &amp; eel</small></button>
+    <button data-spot="5" class="spot"><b>6</b> Deep Channel<small>7–16 m · lanternfish &amp; Leviathan</small></button>
   </nav>
 
   <section id="tackle" aria-label="Bait and tackle">
     <button id="bait-btn" title="Cycle bait (Q)"><span>Bait · Q</span><strong id="bait-name">Glow Worm ×8</strong></button>
-    <button id="log-btn" title="Catch log (L)"><span>Log · L</span><strong id="log-count">0 entries</strong></button>
+    <button id="log-btn" title="Catch log and almanac (L)"><span>Log &amp; Almanac · L</span><strong id="log-count">0 entries</strong></button>
+    <button id="quest-btn" title="Pier quests (C)"><span>Quests · C</span><strong id="quest-count">4 daily quests</strong></button>
     <button id="shop-btn" title="Pier shop (B)"><span>Shop · B</span><strong>sell &amp; upgrade</strong></button>
     <button id="sound-btn" title="Sound (M)"><span>Sound · M</span><strong id="sound-state">on</strong></button>
   </section>
+
+  <div id="tracker" aria-label="Quest and streak tracker">
+    <span id="tracker-quest">Quest: —</span>
+    <span id="tracker-streak">Streak ×0</span>
+    <span id="tracker-forecast">Forecast: —</span>
+  </div>
 
   <div id="prompt" role="status">Hold <kbd>SPACE</kbd> or mouse to charge your cast — release to throw</div>
 
@@ -81,9 +91,10 @@
   <footer id="help">
     <span><kbd>SPACE</kbd>/mouse hold-release cast &amp; reel</span>
     <span><kbd>A</kbd><kbd>D</kbd> move along pier</span>
-    <span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> spots</span>
+    <span><kbd>1</kbd>–<kbd>6</kbd> spots</span>
     <span><kbd>Q</kbd> bait</span>
-    <span><kbd>L</kbd> log</span>
+    <span><kbd>L</kbd> log &amp; almanac</span>
+    <span><kbd>C</kbd> quests</span>
     <span><kbd>B</kbd> shop</span>
     <span><kbd>M</kbd> sound</span>
   </footer>

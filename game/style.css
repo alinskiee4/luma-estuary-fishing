@@ -43,11 +43,11 @@ kbd {
 .stat.gold strong { color: #ffd166; }
 
 /* ---- spot tabs (left) ---- */
-#spots { position: absolute; left: 16px; top: 118px; z-index: 5; display: grid; gap: 8px; }
+#spots { position: absolute; left: 16px; top: 108px; z-index: 5; display: grid; gap: 6px; }
 .spot {
-  width: 196px; text-align: left; cursor: pointer; color: #f6ecd7;
+  width: 208px; text-align: left; cursor: pointer; color: #f6ecd7;
   background: rgba(18,28,48,.66); border: 1px solid rgba(255,214,150,.28);
-  border-radius: 10px; padding: 9px 12px; font-family: inherit; font-size: 16px;
+  border-radius: 10px; padding: 6px 11px; font-family: inherit; font-size: 15px;
   transition: background .15s, border-color .15s, transform .15s;
 }
 .spot b {
@@ -60,12 +60,21 @@ kbd {
 .spot.active small { color: #ffe2ae; }
 
 /* ---- tackle buttons (right) ---- */
-#tackle { position: absolute; right: 16px; top: 118px; z-index: 5; display: grid; gap: 8px; }
+#tackle { position: absolute; right: 16px; top: 108px; z-index: 5; display: grid; gap: 6px; }
 #tackle button {
-  width: 178px; text-align: left; cursor: pointer; color: #f6ecd7;
+  width: 190px; text-align: left; cursor: pointer; color: #f6ecd7;
   background: rgba(18,28,48,.66); border: 1px solid rgba(255,214,150,.28);
-  border-radius: 10px; padding: 8px 12px; font-family: inherit;
+  border-radius: 10px; padding: 6px 11px; font-family: inherit;
 }
+#tracker {
+  position: absolute; left: 50%; top: 96px; transform: translateX(-50%); z-index: 5;
+  display: flex; gap: 8px; pointer-events: none; white-space: nowrap;
+}
+#tracker span {
+  font-size: 13.5px; color: #ffe9bb; background: rgba(16,24,43,.72);
+  border: 1px solid rgba(255,214,150,.4); border-radius: 999px; padding: 4px 13px;
+}
+#tracker-streak { color: #ffd166; font-weight: 700; }
 #tackle button:hover { background: rgba(30,46,76,.88); }
 #tackle span { display: block; font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: #c9d6ee; }
 #tackle strong { font-size: 16px; color: #fff6e0; }
@@ -103,7 +112,7 @@ kbd {
 
 /* ---- catch card ---- */
 #catch-card {
-  position: absolute; left: 50%; top: 21%; transform: translateX(-50%) rotate(-1.2deg); z-index: 7;
+  position: absolute; left: 63%; top: 21%; transform: translateX(-50%) rotate(-1.2deg); z-index: 7;
   width: 430px; text-align: center; padding: 20px 26px 16px; color: #3a2a16;
   background: linear-gradient(160deg, #fff6dd, #f3dfae);
   border: 2px solid #b98a3e; border-radius: 14px;
@@ -118,7 +127,7 @@ kbd {
 
 /* ---- log / shop panel ---- */
 #panel {
-  position: absolute; right: 16px; top: 118px; bottom: 58px; z-index: 8; width: 392px;
+  position: absolute; right: 16px; top: 108px; bottom: 58px; z-index: 8; width: 448px;
   display: flex; flex-direction: column; color: #f6ecd7;
   background: rgba(15,23,40,.93); border: 1px solid rgba(255,214,150,.5);
   border-radius: 14px; box-shadow: 0 18px 50px rgba(0,0,0,.5); overflow: hidden;
@@ -142,9 +151,9 @@ kbd {
 .log-row .fish-meta { font-style: italic; color: #b9cbe8; font-size: 13.5px; }
 .log-row .fish-value { color: #ffd166; font-weight: 700; white-space: nowrap; }
 .rare-tag { color: #ff9de2; font-size: 11px; letter-spacing: .18em; vertical-align: super; }
-.shop-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6.5px 0; border-bottom: 1px dashed rgba(255,214,150,.22); }
-.shop-row h3 { font-size: 17px; color: #fff6e0; }
-.shop-row p { font-style: italic; color: #b9cbe8; font-size: 13.5px; }
+.shop-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 3.5px 0; border-bottom: 1px dashed rgba(255,214,150,.22); }
+.shop-row h3 { font-size: 15.5px; color: #fff6e0; }
+.shop-row p { font-style: italic; color: #b9cbe8; font-size: 12.5px; }
 .buy-btn {
   cursor: pointer; font-family: inherit; font-size: 15px; font-weight: 700; white-space: nowrap;
   color: #3a2a16; background: linear-gradient(180deg, #ffd98a, #ffb74d);
@@ -152,9 +161,31 @@ kbd {
 }
 .buy-btn:disabled { opacity: .38; cursor: default; }
 .panel-note { font-style: italic; color: #b9cbe8; margin-bottom: 8px; }
+.panel-h { color: #ffe9bb; margin: 12px 0 4px; font-size: 17px; }
+.almanac-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 12px; }
+.almanac-cell {
+  display: flex; justify-content: space-between; gap: 8px; font-size: 13.5px;
+  padding: 4px 8px; border-radius: 7px; background: rgba(255,248,230,.06);
+  border: 1px solid rgba(255,214,150,.16);
+}
+.almanac-cell .fish-name { font-weight: 700; color: #fff6e0; }
+.almanac-cell.unknown { opacity: .45; font-style: italic; }
+.almanac-cell .fish-meta { color: #b9cbe8; font-size: 12.5px; white-space: nowrap; }
+.shop-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.shop-cell {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  padding: 6px 9px; border-radius: 9px; background: rgba(255,248,230,.06);
+  border: 1px solid rgba(255,214,150,.18);
+}
+.shop-cell h3 { font-size: 15px; color: #fff6e0; }
+.shop-cell p { font-style: italic; color: #b9cbe8; font-size: 11.5px; line-height: 1.25; }
+.shop-cell .buy-btn { padding: 6px 10px; font-size: 13.5px; }
+.quest-row { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px dashed rgba(255,214,150,.22); }
+.quest-row.done { opacity: .55; }
+.quest-row .fish-value { color: #ffd166; font-weight: 700; white-space: nowrap; }
 
 #toast {
-  position: absolute; left: 50%; top: 104px; transform: translateX(-50%); z-index: 9;
+  position: absolute; left: 50%; top: 134px; transform: translateX(-50%); z-index: 9;
   font-size: 18px; color: #fff6e0; background: rgba(94,58,24,.9);
   border: 1px solid #ffb74d; border-radius: 999px; padding: 8px 22px; pointer-events: none;
 }
