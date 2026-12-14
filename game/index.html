@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Luma Estuary — Dusk Fishing</title>
+<title>Luma Estuary III — Tidebound Dusk Fishing</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -13,12 +13,13 @@
   <header id="hud">
     <div class="brand">
       <h1>LUMA ESTUARY</h1>
-      <p>dusk fishing at the lantern pier</p>
+      <p>tidebound dusk fishing · 24 species · 4 tides · leviathan nights</p>
     </div>
     <div class="hud-stats">
       <div class="stat"><span>Day</span><strong id="hud-day">1</strong></div>
       <div class="stat"><span>Clock</span><strong id="hud-clock">17:40</strong></div>
       <div class="stat"><span>Weather</span><strong id="hud-weather">Clear</strong></div>
+      <div class="stat tide"><span>Tide</span><strong id="hud-tide">Flood ⇑</strong></div>
       <div class="stat gold"><span>Coins</span><strong id="hud-coins">40</strong></div>
       <div class="stat"><span>Caught</span><strong id="hud-caught">0 fish</strong></div>
       <div class="stat gold"><span>Today's worth</span><strong id="hud-worth">0c</strong></div>
@@ -26,12 +27,12 @@
   </header>
 
   <nav id="spots" aria-label="Fishing spots">
-    <button data-spot="0" class="spot"><b>1</b> Reed Shallows<small>0–3 m · perch &amp; sprat</small></button>
-    <button data-spot="1" class="spot active"><b>2</b> Lantern Pier<small>3–7 m · bream &amp; trout</small></button>
-    <button data-spot="2" class="spot"><b>3</b> Misty Mangroves<small>1–5 m · pike &amp; darters</small></button>
-    <button data-spot="3" class="spot"><b>4</b> Moonlit Lagoon<small>2–9 m · koi &amp; pearl drum</small></button>
-    <button data-spot="4" class="spot"><b>5</b> Lighthouse Rocks<small>5–12 m · stargazer &amp; eel</small></button>
-    <button data-spot="5" class="spot"><b>6</b> Deep Channel<small>7–16 m · lanternfish &amp; Leviathan</small></button>
+    <button data-spot="0" class="spot"><b>1</b> Reed Shallows<small>0–3 m · shiner &amp; goby</small></button>
+    <button data-spot="1" class="spot active"><b>2</b> Lantern Pier<small>3–7 m · anchovy &amp; trout</small></button>
+    <button data-spot="2" class="spot"><b>3</b> Misty Mangroves<small>1–5 m · snapper &amp; pike</small></button>
+    <button data-spot="3" class="spot"><b>4</b> Moonlit Lagoon<small>2–9 m · aurora tetra &amp; koi</small></button>
+    <button data-spot="4" class="spot"><b>5</b> Lighthouse Rocks<small>5–12 m · gale bass &amp; wrasse</small></button>
+    <button data-spot="5" class="spot"><b>6</b> Deep Channel<small>7–16 m · two night bosses</small></button>
   </nav>
 
   <section id="tackle" aria-label="Bait and tackle">
@@ -46,6 +47,7 @@
     <span id="tracker-quest">Quest: —</span>
     <span id="tracker-streak">Streak ×0</span>
     <span id="tracker-forecast">Forecast: —</span>
+    <span id="tracker-tournament">Tide Tournament: 0 pts</span>
   </div>
 
   <div id="prompt" role="status">Hold <kbd>SPACE</kbd> or mouse to charge your cast — release to throw</div>
