@@ -3,7 +3,8 @@
 // cast / give line. Screenshot scenes (?shot=…) stage real game states
 // through the same code paths a player reaches.
 
-import { makeRandom, SPOTS, SPECIES, WEATHERS } from "./world.js";
+import { makeRandom, SPOTS, SPECIES, BAITS, WEATHERS } from "./world.js";
+import { saveGame, loadGame } from "./save.js";
 import {
   createGame, seedShadows, newDailyOrder, startCharge, releaseCast,
   hookFish, countCatch, updateGame, endDay, buyBait, buyUpgrade,
@@ -19,6 +20,13 @@ const rng = makeRandom(seed);
 const game = createGame(rng);
 seedShadows(game);
 newDailyOrder(game);
+// A returning fisher keeps coins, tackle, almanac and records. Seeded and
+// screenshot runs start clean so scenes stay reproducible.
+const persistent = !params.has("seed") && !params.has("shot");
+if (persistent && loadGame(game)) {
+  game.toast = `Welcome back — day ${game.day}, purse ${game.coins}c, best ${game.bestKg.toFixed(2)} kg`;
+  game.toastUntil = game.time + 4;
+}
 
 const canvas = document.getElementById("lake");
 const ctx = canvas.getContext("2d");
@@ -33,12 +41,12 @@ const handlers = {
   onSound() { toggleSound(); },
   onPanelOpen() { refreshPanel(ui, game, handlers); },
   onBuyBait(baitId) {
-    if (buyBait(game, baitId)) { sfx.coin(); refreshPanel(ui, game, handlers); }
+    if (buyBait(game, baitId)) { sfx.coin(); refreshPanel(ui, game, handlers); if (persistent) saveGame(game); }
     else sfx.denied();
   },
   onBuyUpgrade(upgradeId) {
     const upgrade = UPGRADES.find((u) => u.id === upgradeId);
-    if (upgrade && buyUpgrade(game, upgrade)) { sfx.coin(); refreshPanel(ui, game, handlers); }
+    if (upgrade && buyUpgrade(game, upgrade)) { sfx.coin(); refreshPanel(ui, game, handlers); if (persistent) saveGame(game); }
     else sfx.denied();
   },
 };
@@ -61,10 +69,9 @@ function setSpot(index) {
 }
 
 function cycleBait() {
-  game.baitIndex = (game.baitIndex + 1) % 3;
-  const bait = ["Glow Worm", "Silver Lure", "Crab Paste"][game.baitIndex];
-  game.toast = `Bait: ${bait}`;
-  game.toastUntil = game.time + 1.6;
+  game.baitIndex = (game.baitIndex + 1) % BAITS.length;
+  game.toast = `Bait: ${BAITS[game.baitIndex].name} — ${BAITS[game.baitIndex].note}`;
+  game.toastUntil = game.time + 2.2;
 }
 
 function toggleSound() {
@@ -77,7 +84,18 @@ function pressAction() {
   startAmbience();
   if (game.phase === "bite") {
     const fish = hookFish(game);
-    if (fish) sfx.splash(true);
+    if (fish) {
+      sfx.splash(true);
+      if (game.cast.perfect) {
+        sfx.perfect();
+        game.toast = "PERFECT STRIKE! +50% value if you land it";
+        game.toastUntil = game.time + 2.4;
+      }
+      if (game.cast.boss) {
+        game.toast = "Something enormous takes the line — the Abyss Leviathan!";
+        game.toastUntil = game.time + 3.4;
+      }
+    }
     return;
   }
   if (game.phase === "idle" || game.phase === "caught") {
@@ -99,9 +117,10 @@ window.addEventListener("keydown", (event) => {
   if (key === " ") {
     event.preventDefault();
     if (!input.holding) { input.holding = true; pressAction(); }
-  } else if (key === "1" || key === "2" || key === "3") setSpot(Number(key) - 1);
+  } else if (["1", "2", "3", "4", "5", "6"].includes(key)) setSpot(Number(key) - 1);
   else if (key === "q") cycleBait();
   else if (key === "l") togglePanel(ui, "log", handlers);
+  else if (key === "c") togglePanel(ui, "quests", handlers);
   else if (key === "b") togglePanel(ui, "shop", handlers);
   else if (key === "m") toggleSound();
   else if (key === "escape") closePanel(ui);
@@ -128,15 +147,20 @@ window.addEventListener("pointerup", () => {
 // --- Screenshot scenes -------------------------------------------------
 // Each scene drives the real state machine into a photogenic moment:
 // a hooked fish mid-fight, a counted catch, the log, and the shop.
-function stageCatch(speciesId, kg, cm, value, spotIndex, clock) {
+function stageCatch(speciesId, kg, cm, value, spotIndex, clock, perfect = false) {
   const entry = {
     speciesId, species: SPECIES[speciesId].name, rarity: SPECIES[speciesId].rarity,
-    kg, cm, value, spot: SPOTS[spotIndex].name, clock, day: game.day,
+    kg, cm, value, spot: SPOTS[spotIndex].name, clock, day: game.day, perfect,
   };
   game.log.unshift(entry);
   game.dayWorth += value;
   game.dayCaught += 1;
+  game.totalCaught += 1;
   game.bestKg = Math.max(game.bestKg, kg);
+  const record = game.collection[speciesId] || { count: 0, bestKg: 0 };
+  record.count += 1;
+  record.bestKg = Math.max(record.bestKg, kg);
+  game.collection[speciesId] = record;
   return entry;
 }
 
@@ -144,35 +168,50 @@ function stageScene(name) {
   game.clock = 18 * 60 + 24;
   game.weather = WEATHERS[1];
   if (name === "fight") {
-    game.spotIndex = 1;
+    // Cover: a perfect strike on a big fish at the lagoon, streak hot,
+    // quest nearly done — the whole game in one frame.
+    game.spotIndex = 3;
+    game.clock = 18 * 60 + 24;
+    game.weather = WEATHERS[4];
     seedShadows(game);
-    stageCatch("luma-perch", 1.24, 38, 37, 1, 17 * 60 + 58);
-    stageCatch("copper-bream", 1.86, 44, 67, 1, 18 * 60 + 9);
-    stageCatch("glass-minnow", 0.31, 21, 7, 0, 17 * 60 + 41);
-    game.coins = 86;
+    stageCatch("opal-koi", 2.41, 55, 159, 3, 18 * 60 + 58, true);
+    stageCatch("pearl-drum", 3.08, 62, 179, 3, 18 * 60 + 41);
+    stageCatch("violet-darter", 0.74, 34, 58, 3, 18 * 60 + 22);
+    stageCatch("sunscale-carp", 3.66, 68, 198, 3, 18 * 60 + 5);
+    game.coins = 286;
+    game.streak = 4;
+    game.bestStreak = 6;
+    game.perfects = 3;
+    game.baitIndex = 4;
+    game.quests[0] = { ...game.quests[0], label: "Catch 2 × Opal Koi", speciesId: "opal-koi", have: 1 };
+    game.quests[1] = { ...game.quests[1], have: 5.2 };
+    game.quests[2] = { ...game.quests[2], have: 1 };
     game.phase = "fighting";
     game.cast = {
       power: 0.72, sweet: true, distance: 17, targetX: 1010,
-      bobberX: 1010, bobberY: 392, t: 1, nibbles: 2,
-      hooked: { speciesId: "starback-trout", kg: 1.92, cm: 52, value: 111 },
-      tension: 0.58, stamina: 0.62, fishDist: 9.4,
-      surge: 0.9, surgeTimer: 0.9, fishX: 815, fishDepth: 0.27,
+      bobberX: 1010, bobberY: 392, t: 1, nibbles: 2, perfect: true, boss: false,
+      hooked: { speciesId: "king-lanternfish", kg: 4.12, cm: 76, value: 494 },
+      tension: 0.66, stamina: 0.55, fishDist: 8.6,
+      surge: 0.9, surgeTimer: 0.9, fishX: 845, fishDepth: 0.1,
       reeling: true, strainWarned: 0,
     };
-    game.toast = "";
+    game.toast = "PERFECT STRIKE! +50% value if you land it";
+    game.toastUntil = game.time + 999;
   } else if (name === "caught") {
-    game.spotIndex = 2;
-    game.clock = 19 * 60 + 6;
+    game.spotIndex = 5;
+    game.clock = 19 * 60 + 38;
     game.weather = WEATHERS[0];
     seedShadows(game);
-    stageCatch("moon-catfish", 2.74, 58, 121, 2, 18 * 60 + 47);
-    stageCatch("ribbon-eel", 1.18, 63, 85, 2, 18 * 60 + 31);
-    stageCatch("starback-trout", 1.44, 47, 84, 1, 18 * 60 + 12);
-    game.coins = 132;
+    stageCatch("moon-catfish", 2.74, 58, 121, 5, 18 * 60 + 47);
+    stageCatch("ribbon-eel", 1.18, 63, 85, 5, 18 * 60 + 31);
+    stageCatch("indigo-stargazer", 2.02, 54, 194, 5, 18 * 60 + 12, true);
+    game.coins = 332;
+    game.streak = 3;
+    game.baitIndex = 4;
     game.phase = "fighting";
     game.cast = {
       power: 0.7, sweet: true, distance: 16, targetX: 980,
-      bobberX: 980, bobberY: 392, t: 1, nibbles: 1,
+      bobberX: 980, bobberY: 392, t: 1, nibbles: 1, perfect: true, boss: false,
       hooked: { speciesId: "king-lanternfish", kg: 3.86, cm: 71, value: 463 },
       tension: 0.3, stamina: 0.1, fishDist: 0.3,
       surge: 0, surgeTimer: 2, fishX: 470, fishDepth: 0.3,
@@ -184,11 +223,22 @@ function stageScene(name) {
     seedShadows(game);
     stageCatch("glass-minnow", 0.28, 20, 6, 0, 17 * 60 + 38);
     stageCatch("luma-perch", 1.24, 38, 37, 1, 17 * 60 + 52);
+    stageCatch("amber-sprat", 0.42, 24, 11, 0, 17 * 60 + 59);
+    stageCatch("rosefin-darter", 0.61, 31, 24, 2, 18 * 60 + 6);
     stageCatch("copper-bream", 2.05, 46, 74, 1, 18 * 60 + 4);
-    stageCatch("starback-trout", 1.67, 50, 97, 1, 18 * 60 + 17);
-    stageCatch("moon-catfish", 3.12, 61, 137, 2, 18 * 60 + 29);
-    stageCatch("ribbon-eel", 1.41, 66, 102, 2, 18 * 60 + 41);
-    game.coins = 148;
+    stageCatch("starback-trout", 1.67, 50, 97, 1, 18 * 60 + 17, true);
+    stageCatch("opal-koi", 2.41, 55, 159, 3, 18 * 60 + 24);
+    stageCatch("emerald-pike", 2.88, 71, 179, 2, 18 * 60 + 31);
+    stageCatch("moon-catfish", 3.12, 61, 137, 5, 18 * 60 + 29);
+    stageCatch("pearl-drum", 3.08, 62, 179, 3, 18 * 60 + 36);
+    stageCatch("sunscale-carp", 3.66, 68, 198, 3, 18 * 60 + 41);
+    stageCatch("violet-darter", 0.74, 34, 58, 3, 18 * 60 + 45);
+    stageCatch("ribbon-eel", 1.41, 66, 102, 5, 18 * 60 + 41);
+    stageCatch("indigo-stargazer", 2.02, 54, 194, 5, 18 * 60 + 49, true);
+    game.coins = 448;
+    game.streak = 5;
+    game.bestStreak = 7;
+    game.perfects = 4;
     game.phase = "waiting";
     game.cast = {
       power: 0.68, sweet: true, distance: 15, targetX: 735,
@@ -205,10 +255,12 @@ function stageScene(name) {
     seedShadows(game);
     stageCatch("luma-perch", 1.05, 35, 32, 1, 18 * 60 + 2);
     stageCatch("copper-bream", 1.78, 43, 64, 1, 18 * 60 + 21);
-    stageCatch("starback-trout", 1.92, 52, 111, 1, 18 * 60 + 39);
-    game.coins = 214;
-    game.upgrades = { rod: 1, line: 1, reel: 0, lantern: 1 };
-    game.baitStock = { "glow-worm": 11, "silver-lure": 2, "crab-paste": 4 };
+    stageCatch("starback-trout", 1.92, 52, 111, 1, 18 * 60 + 39, true);
+    stageCatch("opal-koi", 2.41, 55, 159, 3, 18 * 60 + 47);
+    game.coins = 514;
+    game.streak = 4;
+    game.upgrades = { rod: 1, line: 1, reel: 1, lantern: 1, charm: 1, net: 0 };
+    game.baitStock = { "glow-worm": 11, "silver-lure": 4, "crab-paste": 6, "ember-shrimp": 3, "moon-moth": 2 };
     game.phase = "idle";
     togglePanel(ui, "shop", handlers);
   }
@@ -241,6 +293,7 @@ function frame(now) {
       const rare = ["rare", "legendary"].includes(SPECIES[game.cast.hooked.speciesId].rarity);
       sfx.catchJingle(rare);
       if (ui.panel) refreshPanel(ui, game, handlers);
+      if (persistent) saveGame(game);
     } else if (event === "day-end" && !daySummaryShown) {
       daySummaryShown = true;
       const summary = endDay(game);

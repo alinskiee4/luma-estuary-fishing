@@ -2,8 +2,9 @@
 // card, and the two panels that prove the day was worth something —
 // the catch log and the pier shop.
 
-import { SPOTS, SPECIES, BAITS, UPGRADES, clockLabel } from "./world.js";
+import { SPOTS, SPECIES, SPECIES_COUNT, BAITS, UPGRADES, clockLabel, dayPhase } from "./world.js";
 import { currentBait, upgradePrice } from "./fishing.js";
+import { nextOpenQuest, questProgressText } from "./quests.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -23,6 +24,9 @@ export function createUI(handlers) {
       panel: $("panel"), panelTitle: $("panel-title"),
       panelBody: $("panel-body"), panelFoot: $("panel-foot"),
       baitName: $("bait-name"), logCount: $("log-count"), soundState: $("sound-state"),
+      questCount: $("quest-count"),
+      trackerQuest: $("tracker-quest"), trackerStreak: $("tracker-streak"),
+      trackerForecast: $("tracker-forecast"),
       spots: [...document.querySelectorAll(".spot")],
     },
   };
@@ -32,6 +36,7 @@ export function createUI(handlers) {
   });
   $("bait-btn").addEventListener("click", () => handlers.onBait());
   $("log-btn").addEventListener("click", () => togglePanel(ui, "log", handlers));
+  $("quest-btn").addEventListener("click", () => togglePanel(ui, "quests", handlers));
   $("shop-btn").addEventListener("click", () => togglePanel(ui, "shop", handlers));
   $("sound-btn").addEventListener("click", () => handlers.onSound());
   $("panel-close").addEventListener("click", () => closePanel(ui));
@@ -52,10 +57,13 @@ export function togglePanel(ui, which, handlers) {
 
 function promptFor(game) {
   switch (game.phase) {
-    case "idle":
-      return game.order && !game.orderDone
-        ? `Pier order: catch ${game.order.need} × ${SPECIES[game.order.speciesId].name} (${game.order.have}/${game.order.need}) for +${game.order.bonus}c — hold SPACE to cast`
-        : "Hold SPACE or mouse to charge your cast — release in the marked zone";
+    case "idle": {
+      const quest = nextOpenQuest(game);
+      const phase = dayPhase(game.clock);
+      return quest
+        ? `${phase.name} — ${phase.hint}. Quest: ${quest.label} (${questProgressText(quest)}) +${quest.bonus}c — hold SPACE to cast`
+        : "All quests done! Hold SPACE or mouse to charge your cast — release in the marked zone";
+    }
     case "charging": return "Release in the white zone for a sweet cast…";
     case "flying": return "Away it goes…";
     case "waiting":
@@ -83,7 +91,18 @@ export function syncUI(ui, game) {
   e.prompt.innerHTML = promptFor(game).replaceAll("SPACE", "<kbd>SPACE</kbd>");
   const bait = currentBait(game);
   e.baitName.textContent = `${bait.name} ×${game.baitStock[bait.id] || 0}`;
-  e.logCount.textContent = `${game.log.length} ${game.log.length === 1 ? "entry" : "entries"}`;
+  const discovered = Object.keys(game.collection || {}).length;
+  e.logCount.textContent = `${game.log.length} entries · ${discovered}/${SPECIES_COUNT} species`;
+  const openQuests = (game.quests || []).filter((q) => q.have < q.need).length;
+  e.questCount.textContent = openQuests ? `${openQuests} of 4 open` : "all 4 complete!";
+  const quest = nextOpenQuest(game);
+  e.trackerQuest.textContent = quest
+    ? `Quest: ${quest.label} (${questProgressText(quest)}) +${quest.bonus}c`
+    : "Quests: all complete";
+  e.trackerStreak.textContent = `Streak ×${game.streak}${game.streak >= 3 ? " — hot hand!" : ""}`;
+  e.trackerForecast.textContent = game.forecast && game.forecast.length
+    ? `Forecast: ${game.forecast.map((w) => w.name).join(" → ")}`
+    : "Forecast: —";
   e.spots.forEach((btn, i) => btn.classList.toggle("active", i === game.spotIndex));
 
   if (game.toast && game.time < game.toastUntil) {
@@ -121,23 +140,37 @@ export function syncUI(ui, game) {
     e.catchName.textContent = SPECIES[fish.speciesId].name;
     e.catchDetail.textContent =
       `${fish.kg.toFixed(2)} kg · ${fish.cm} cm · ${entry ? entry.spot : SPOTS[game.spotIndex].name}` +
-      ` · catch #${game.dayCaught} today`;
-    e.catchValue.textContent = `+${fish.value} coins to today's worth (${game.dayWorth}c)`;
+      ` · catch #${game.dayCaught} today · streak ×${game.streak}`;
+    const bonuses = [];
+    if (entry && entry.perfect) bonuses.push(`perfect +${entry.perfectBonus}c`);
+    if (entry && entry.streakBonus) bonuses.push(`streak +${entry.streakBonus}c`);
+    if (entry && entry.discoveryBonus) bonuses.push(`new species +${entry.discoveryBonus}c`);
+    e.catchValue.textContent =
+      `+${entry ? entry.value : fish.value} coins to today's worth (${game.dayWorth}c)` +
+      (bonuses.length ? ` · ${bonuses.join(" · ")}` : "");
   }
 }
 
 export function renderLogPanel(ui, game) {
-  ui.els.panelTitle.textContent = "Catch Log";
-  if (game.log.length === 0) {
-    ui.els.panelBody.innerHTML =
-      `<p class="panel-note">No fish yet. The estuary is patient — cast into the lantern light.</p>`;
-  } else {
-    ui.els.panelBody.innerHTML = game.log.map((entry) => `
+  ui.els.panelTitle.textContent = "Catch Log & Almanac";
+  const discovered = Object.keys(game.collection || {}).length;
+  const almanac = Object.entries(SPECIES).map(([id, s]) => {
+    const record = (game.collection || {})[id];
+    return record
+      ? `<div class="almanac-cell"><span class="fish-name">${s.name}</span>
+           <span class="fish-meta">×${record.count} · best ${record.bestKg.toFixed(2)} kg</span></div>`
+      : `<div class="almanac-cell unknown"><span>??? ${s.rarity}</span>
+           <span class="fish-meta">${s.depth[0]}–${s.depth[1]} m</span></div>`;
+  }).join("");
+  const recent = game.log.length === 0
+    ? `<p class="panel-note">No fish yet. The estuary is patient — cast into the lantern light.</p>`
+    : game.log.slice(0, 6).map((entry) => `
       <div class="log-row">
         <div>
           <span class="fish-name">${entry.species}</span>
           ${entry.rarity === "rare" || entry.rarity === "legendary"
             ? `<span class="rare-tag">${entry.rarity.toUpperCase()}</span>` : ""}
+          ${entry.perfect ? `<span class="rare-tag">PERFECT</span>` : ""}
           <div class="fish-meta">Day ${entry.day} · ${clockLabel(entry.clock)} · ${entry.spot}</div>
         </div>
         <div style="text-align:right">
@@ -145,23 +178,53 @@ export function renderLogPanel(ui, game) {
           <div class="fish-value">+${entry.value}c</div>
         </div>
       </div>`).join("");
-  }
+  ui.els.panelBody.innerHTML =
+    `<h3 class="panel-h">Almanac — ${discovered} of ${SPECIES_COUNT} species discovered</h3>` +
+    `<div class="almanac-grid">${almanac}</div>` +
+    `<h3 class="panel-h">Recent catches</h3>${recent}`;
   ui.els.panelFoot.innerHTML =
     `Today: <b>${game.dayCaught} fish</b> worth <b>${game.dayWorth}c</b>` +
     ` · best ${game.bestKg ? game.bestKg.toFixed(2) + " kg" : "—"}` +
-    ` · purse ${game.coins}c`;
+    ` · streak ×${game.streak} · purse ${game.coins}c`;
+}
+
+export function renderQuestPanel(ui, game) {
+  ui.els.panelTitle.textContent = "Pier Quests";
+  const rows = (game.quests || []).map((quest) => `
+    <div class="quest-row ${quest.have >= quest.need ? "done" : ""}">
+      <div>
+        <span class="fish-name">${quest.have >= quest.need ? "✓ " : ""}${quest.label}</span>
+        <div class="fish-meta">progress ${questProgressText(quest)}</div>
+      </div>
+      <div class="fish-value">+${quest.bonus}c</div>
+    </div>`).join("");
+  ui.els.panelBody.innerHTML =
+    `<p class="panel-note">Four quests a day, paid the moment they complete.
+     Perfect strikes pay +50%, a catch streak adds up to +40c, and a new
+     almanac species pays +25c.</p>${rows}` +
+    `<h3 class="panel-h">Records</h3>
+     <div class="quest-row"><span>Best fish</span><span class="fish-value">${game.bestKg ? game.bestKg.toFixed(2) + " kg" : "—"}</span></div>
+     <div class="quest-row"><span>Best streak</span><span class="fish-value">×${game.bestStreak}</span></div>
+     <div class="quest-row"><span>Perfect strikes</span><span class="fish-value">${game.perfects}</span></div>
+     <div class="quest-row"><span>All-time catches</span><span class="fish-value">${game.totalCaught}</span></div>` +
+    (game.forecast && game.forecast.length
+      ? `<h3 class="panel-h">Forecast</h3><p class="panel-note">Next evenings: ${
+          game.forecast.map((w) => `${w.name} (bites ×${w.bite})`).join(" → ")}</p>`
+      : "");
+  ui.els.panelFoot.innerHTML =
+    `Today: <b>${game.dayCaught} fish</b> worth <b>${game.dayWorth}c</b> · purse ${game.coins}c`;
 }
 
 export function renderShopPanel(ui, game, handlers) {
   ui.els.panelTitle.textContent = "Pier Shop";
   const baitRows = BAITS.map((bait) => `
-    <div class="shop-row">
+    <div class="shop-cell">
       <div>
-        <h3>${bait.name} <small style="color:#ffd166">×${game.baitStock[bait.id] || 0} in tin</small></h3>
+        <h3>${bait.name} <small style="color:#ffd166">×${game.baitStock[bait.id] || 0}</small></h3>
         <p>${bait.note}</p>
       </div>
       <button class="buy-btn" data-buy-bait="${bait.id}" ${game.coins < bait.price * 5 ? "disabled" : ""}>
-        5 for ${bait.price * 5}c
+        5/${bait.price * 5}c
       </button>
     </div>`).join("");
   const upgradeRows = UPGRADES.map((upgrade) => {
@@ -169,7 +232,7 @@ export function renderShopPanel(ui, game, handlers) {
     const price = upgradePrice(game, upgrade);
     const pips = "●".repeat(level) + "○".repeat(upgrade.max - level);
     return `
-    <div class="shop-row">
+    <div class="shop-cell">
       <div>
         <h3>${upgrade.name} <small style="color:#ffd166">${pips}</small></h3>
         <p>${upgrade.note}</p>
@@ -181,9 +244,9 @@ export function renderShopPanel(ui, game, handlers) {
   }).join("");
   ui.els.panelBody.innerHTML =
     `<p class="panel-note">The pier buys today's catch at dusk's end (${game.dayWorth}c so far).
-     Spend coins on bait and tackle that change the cast.</p>
-     <h3 style="color:#ffe9bb;margin:6px 0 2px">Bait tin</h3>${baitRows}
-     <h3 style="color:#ffe9bb;margin:14px 0 2px">Tackle</h3>${upgradeRows}`;
+     Bait and tackle that change the cast:</p>
+     <h3 class="panel-h">Bait tin — five baits</h3><div class="shop-grid">${baitRows}</div>
+     <h3 class="panel-h">Tackle — six upgrades</h3><div class="shop-grid">${upgradeRows}</div>`;
   ui.els.panelFoot.innerHTML =
     `Purse <b>${game.coins}c</b> · today's catch worth <b>${game.dayWorth}c</b> (${game.dayCaught} fish)`;
   ui.els.panelBody.querySelectorAll("[data-buy-bait]").forEach((btn) => {
@@ -196,5 +259,6 @@ export function renderShopPanel(ui, game, handlers) {
 
 export function refreshPanel(ui, game, handlers) {
   if (ui.panel === "log") renderLogPanel(ui, game);
+  if (ui.panel === "quests") renderQuestPanel(ui, game);
   if (ui.panel === "shop") renderShopPanel(ui, game, handlers);
 }

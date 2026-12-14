@@ -5,7 +5,8 @@
 // real bite is the splash with the ring. In the fight you reel while the
 // fish rests and give line while it surges, or the tension snaps it.
 
-import { SPOTS, SPECIES, BAITS, WEATHERS, speciesForSpot, rollFish } from "./world.js";
+import { SPOTS, SPECIES, BAITS, WEATHERS, speciesForSpot, rollFish, forecastFor, dayPhase } from "./world.js";
+import { rollDailyQuests, advanceQuests } from "./quests.js";
 
 export const PHASES = ["idle", "charging", "flying", "waiting", "bite", "fighting", "caught"];
 
@@ -20,13 +21,20 @@ export function createGame(rng) {
     fisherX: 300,                  // along the pier, in view pixels
     coins: 40,
     baitIndex: 0,
-    baitStock: { "glow-worm": 8, "silver-lure": 3, "crab-paste": 3 },
-    upgrades: { rod: 0, line: 0, reel: 0, lantern: 0 },
+    baitStock: { "glow-worm": 8, "silver-lure": 3, "crab-paste": 3, "ember-shrimp": 2, "moon-moth": 1 },
+    upgrades: { rod: 0, line: 0, reel: 0, lantern: 0, charm: 0, net: 0 },
     log: [],                       // every counted catch, newest first
+    collection: {},                // almanac: speciesId -> { count, bestKg }
     dayWorth: 0,
     dayCaught: 0,
+    totalCaught: 0,
     bestKg: 0,
-    order: null,                   // the pier's daily order
+    streak: 0,                     // catches in a row without a loss
+    bestStreak: 0,
+    perfects: 0,                   // perfect strikes landed
+    quests: [],                    // the pier board, four daily quests
+    forecast: [],                  // next three evenings' weather
+    order: null,                   // legacy pier order (kept for the prompt)
     orderDone: false,
     cast: null,                    // live cast / fight details
     shadows: [],                   // fish silhouettes under the surface
@@ -47,6 +55,8 @@ export function newDailyOrder(game) {
   const speciesId = game.rng.pick(spot.species);
   game.order = { speciesId, need: 2, have: 0, bonus: 35 };
   game.orderDone = false;
+  rollDailyQuests(game);
+  game.forecast = forecastFor(game.day, game.rng);
 }
 
 export function seedShadows(game) {
@@ -111,11 +121,21 @@ function scheduleBite(game) {
   cast.nextNibble = game.time + game.rng.range(0.9, 2.0);
 }
 
+// Strike timing is a skill: hook inside the perfect window (the first
+// blink of the splash) and the catch pays +50% and feeds the streak.
+export function perfectWindow(game) {
+  return 0.34 + (game.upgrades.net || 0) * 0.09;
+}
+
 export function hookFish(game) {
   const cast = game.cast;
   if (!cast || game.phase !== "bite") return null;
-  const speciesId = speciesForSpot(currentSpot(game), currentBait(game).id, game.rng);
+  const night = dayPhase(game.clock).id === "night" || dayPhase(game.clock).id === "twilight";
+  const speciesId = speciesForSpot(
+    currentSpot(game), currentBait(game).id, game.rng, game.upgrades.charm || 0, night);
   const fish = rollFish(speciesId, game.rng);
+  cast.perfect = cast.biteAt !== undefined && game.time - cast.biteAt <= perfectWindow(game);
+  cast.boss = Boolean(SPECIES[speciesId].boss);
   cast.hooked = fish;
   cast.stamina = 0.55 + SPECIES[speciesId].fight * 0.6 + fish.kg * 0.06;
   cast.fishDist = cast.distance;
@@ -128,8 +148,18 @@ export function hookFish(game) {
 
 export function countCatch(game) {
   const fish = game.cast.hooked;
+  const perfect = Boolean(game.cast.perfect);
+  const streakBonus = Math.min(40, game.streak * 4);   // a hot hand pays
+  const firstOfSpecies = !game.collection[fish.speciesId];
+  const perfectBonus = perfect ? Math.round(fish.value * 0.5) : 0;
+  const discoveryBonus = firstOfSpecies ? 25 : 0;
+  const totalValue = fish.value + perfectBonus + streakBonus + discoveryBonus;
   const entry = {
     ...fish,
+    value: totalValue,
+    baseValue: fish.value,
+    perfect, perfectBonus, streakBonus, discoveryBonus,
+    boss: Boolean(game.cast.boss),
     species: SPECIES[fish.speciesId].name,
     rarity: SPECIES[fish.speciesId].rarity,
     spot: currentSpot(game).name,
@@ -137,17 +167,35 @@ export function countCatch(game) {
     day: game.day,
   };
   game.log.unshift(entry);
-  game.dayWorth += fish.value;
+  game.dayWorth += totalValue;
   game.dayCaught += 1;
+  game.totalCaught += 1;
   game.bestKg = Math.max(game.bestKg, fish.kg);
+  game.streak += 1;
+  game.bestStreak = Math.max(game.bestStreak, game.streak);
+  if (perfect) game.perfects += 1;
+  const record = game.collection[fish.speciesId] || { count: 0, bestKg: 0 };
+  record.count += 1;
+  record.bestKg = Math.max(record.bestKg, fish.kg);
+  game.collection[fish.speciesId] = record;
+  const questsDone = advanceQuests(game, entry);
+  if (questsDone.length) {
+    const q = questsDone[0];
+    game.toast = `Quest complete: ${q.label}  +${q.bonus} coins`;
+    game.toastUntil = game.time + 3.6;
+  } else if (firstOfSpecies) {
+    game.toast = `New species for the almanac: ${entry.species}! +25c`;
+    game.toastUntil = game.time + 3.2;
+  } else if (perfect) {
+    game.toast = `Perfect strike! +${perfectBonus}c bonus`;
+    game.toastUntil = game.time + 2.8;
+  }
   if (game.order && !game.orderDone && fish.speciesId === game.order.speciesId) {
     game.order.have += 1;
     if (game.order.have >= game.order.need) {
       game.orderDone = true;
       game.coins += game.order.bonus;
       game.dayWorth += game.order.bonus;
-      game.toast = `Pier order complete! +${game.order.bonus} coins`;
-      game.toastUntil = game.time + 3.4;
     }
   }
   game.phase = "caught";
@@ -157,6 +205,7 @@ export function countCatch(game) {
 function loseFish(game, reason) {
   game.phase = "idle";
   game.cast = null;
+  game.streak = 0;               // the streak is what a loss costs you
   game.toast = reason;
   game.toastUntil = game.time + 3;
   return reason;
@@ -306,7 +355,7 @@ export function endDay(game) {
   game.dayCaught = 0;
   game.phase = "idle";
   game.cast = null;
-  game.weather = game.rng.pick(WEATHERS);
+  game.weather = (game.forecast && game.forecast[0]) || game.rng.pick(WEATHERS);
   newDailyOrder(game);
   seedShadows(game);
   return summary;

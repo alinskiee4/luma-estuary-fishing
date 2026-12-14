@@ -299,6 +299,47 @@ export function drawFish(ctx, speciesId, x, y, size, dir, opts = {}) {
       ctx.arc(-w * 0.34 + i * w * 0.14, h * 0.08, 3.4 * size, 0, Math.PI * 2);
       ctx.fill();
     }
+  } else if (s.pattern === "spots") {
+    ctx.fillStyle = "rgba(255,235,240,0.9)";
+    for (let i = 0; i < 10; i++) {
+      const sx = -w * 0.4 + ((i * 61) % 78) / 100 * w;
+      const sy = -h * 0.32 + ((i * 43) % 62) / 100 * h;
+      ctx.beginPath(); ctx.arc(sx, sy, (2 + (i % 3)) * size, 0, Math.PI * 2); ctx.fill();
+    }
+  } else if (s.pattern === "chevron") {
+    ctx.strokeStyle = "rgba(20,40,30,0.55)";
+    ctx.lineWidth = 3 * size;
+    for (let i = 0; i < 4; i++) {
+      const cx = -w * 0.3 + i * w * 0.2;
+      ctx.beginPath();
+      ctx.moveTo(cx - w * 0.06, -h * 0.34);
+      ctx.lineTo(cx + w * 0.05, 0);
+      ctx.lineTo(cx - w * 0.06, h * 0.34);
+      ctx.stroke();
+    }
+  } else if (s.pattern === "opal") {
+    for (let i = 0; i < 7; i++) {
+      const sx = -w * 0.36 + ((i * 47) % 72) / 100 * w;
+      const sy = -h * 0.28 + ((i * 31) % 54) / 100 * h;
+      ctx.fillStyle = ["rgba(255,170,200,0.75)", "rgba(150,220,255,0.75)", "rgba(255,225,150,0.8)"][i % 3];
+      ctx.beginPath(); ctx.arc(sx, sy, 4.2 * size, 0, Math.PI * 2); ctx.fill();
+    }
+  } else if (s.pattern === "crown") {
+    // The Leviathan wears a crown of cold light along its spine.
+    for (let i = 0; i < 7; i++) {
+      const sx = -w * 0.38 + i * w * 0.13;
+      const g = ctx.createRadialGradient(sx, -h * 0.3, 1, sx, -h * 0.3, 16 * size);
+      g.addColorStop(0, "rgba(170,235,255,0.95)");
+      g.addColorStop(1, "rgba(120,200,255,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(sx - 17 * size, -h * 0.3 - 17 * size, 34 * size, 34 * size);
+    }
+    ctx.strokeStyle = "rgba(170,235,255,0.85)";
+    ctx.lineWidth = 2.4 * size;
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.42, h * 0.18);
+    ctx.quadraticCurveTo(0, h * 0.42, w * 0.42, h * 0.1);
+    ctx.stroke();
   }
   ctx.restore();
 
@@ -586,7 +627,7 @@ function drawHookedFish(ctx, game) {
   if (!cast || !cast.hooked) return;
   if (game.phase === "fighting") {
     const y = WL + 30 + cast.fishDepth * (H - WL - 80);
-    const size = 0.85 + Math.min(1.15, cast.hooked.kg * 0.24);
+    const size = (cast.boss ? 1.55 : 1.05) + Math.min(1.15, cast.hooked.kg * 0.24);
     const dir = cast.surge > 0 ? 1 : -1;
     drawFish(ctx, cast.hooked.speciesId, cast.fishX, y, size, dir, {
       time: game.time, tilt: cast.surge > 0 ? 0.12 : -0.08,
@@ -689,9 +730,70 @@ function drawEffects(ctx, game) {
   ctx.fillRect(0, 0, W, H);
 }
 
+// Each spot dresses the water differently: mangrove roots, lagoon lilies,
+// lighthouse surf, or the deep channel's cold glow.
+function drawSpotScenery(ctx, game) {
+  const scenery = SPOTS[game.spotIndex].scenery;
+  if (scenery === "mangroves") {
+    ctx.strokeStyle = "rgba(38,64,48,0.9)";
+    ctx.lineWidth = 7; ctx.lineCap = "round";
+    for (let i = 0; i < 6; i++) {
+      const x = 560 + i * 128;
+      for (const lean of [-34, 0, 34]) {
+        ctx.beginPath();
+        ctx.moveTo(x, WL - 6);
+        ctx.quadraticCurveTo(x + lean * 0.4, WL + 52, x + lean, WL + 118);
+        ctx.stroke();
+      }
+      ctx.fillStyle = "rgba(46,92,64,0.9)";
+      ctx.beginPath(); ctx.ellipse(x, WL - 34, 58, 26, 0, 0, Math.PI * 2); ctx.fill();
+    }
+  } else if (scenery === "lagoon") {
+    for (let i = 0; i < 14; i++) {
+      const x = 500 + ((i * 173) % 720);
+      const y = WL + 16 + ((i * 61) % 110);
+      ctx.fillStyle = "rgba(52,120,84,0.85)";
+      ctx.beginPath(); ctx.ellipse(x, y, 26, 8, 0, 0, Math.PI * 2); ctx.fill();
+      if (i % 3 === 0) {
+        ctx.fillStyle = "#f2a8c4";
+        ctx.beginPath(); ctx.arc(x + 8, y - 6, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#ffd166";
+        ctx.beginPath(); ctx.arc(x + 8, y - 6, 2.6, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+  } else if (scenery === "rocks") {
+    ctx.fillStyle = "rgba(30,40,58,0.95)";
+    for (let i = 0; i < 7; i++) {
+      const x = 540 + i * 112;
+      ctx.beginPath();
+      ctx.moveTo(x - 52, WL + 26);
+      ctx.lineTo(x - 18, WL - 30 - (i % 3) * 16);
+      ctx.lineTo(x + 26, WL - 12);
+      ctx.lineTo(x + 54, WL + 26);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "rgba(240,252,255,0.75)";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(x, WL + 30, 58 + Math.sin(game.time * 2 + i) * 7, 7, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  } else if (scenery === "deep") {
+    // Cold light rises from below, where the old fish keeps.
+    for (let i = 0; i < 9; i++) {
+      const x = 560 + i * 84 + Math.sin(game.time * 0.7 + i * 2) * 12;
+      const g = ctx.createRadialGradient(x, H - 30, 2, x, H - 30, 90);
+      g.addColorStop(0, "rgba(110,210,255,0.28)");
+      g.addColorStop(1, "rgba(110,210,255,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(x - 92, H - 150, 184, 150);
+    }
+  }
+}
+
 export function renderScene(ctx, game) {
   drawSky(ctx, game);
   drawWater(ctx, game);
+  drawSpotScenery(ctx, game);
   drawShadows(ctx, game);
   drawPier(ctx, game);
   const tip = drawFisher(ctx, game);

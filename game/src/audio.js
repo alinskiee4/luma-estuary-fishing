@@ -104,6 +104,10 @@ export const sfx = {
     notes.forEach((n, i) => tone(n, { type: "triangle", dur: 0.34, gain: 0.15, delay: i * 0.11 }));
     noiseBurst({ dur: 0.5, gain: 0.18, freq: 560, delay: 0.02 });
   },
+  perfect() {
+    [880, 1174, 1568].forEach((n, i) =>
+      tone(n, { type: "triangle", dur: 0.3, gain: 0.16, delay: i * 0.07 }));
+  },
   coin() {
     tone(988, { type: "square", dur: 0.07, gain: 0.05 });
     tone(1318, { type: "square", dur: 0.16, gain: 0.05, delay: 0.06 });
